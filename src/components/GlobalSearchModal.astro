@@ -431,7 +431,15 @@
       if (matchedAnime.length > 0 && sectionAnime && animeListEl) {
         sectionAnime.classList.remove('hidden');
         animeListEl.replaceChildren(...matchedAnime.slice(0, 7).map((a: any) => {
-          const subtitle = `${a.year || ''} • ${a.type === 'movie' ? (a.runtime ? `${a.runtime}m Movie` : 'Movie') : `${a.episodes || '?'} eps`}`;
+          const formatDetail = a.type === 'movie'
+            ? (a.runtime ? `${a.runtime}m Movie` : 'Movie')
+            : a.type === 'special'
+              ? ([
+                  a.episodes ? `${a.episodes} ${Number(a.episodes) === 1 ? 'ep' : 'eps'}` : '',
+                  a.runtime ? `${a.runtime}m` : ''
+                ].filter(Boolean).join(' · ') || 'TV Special')
+              : `${a.episodes || '?'} eps`;
+          const subtitle = `${a.year || ''} • ${formatDetail}`;
           const age = Date.now() - new Date(a.createdAt).getTime();
           const isNew = a.createdAt && age >= 0 && age <= 7 * 24 * 60 * 60 * 1000;
           const result = renderResult(templates.anime, 'anime', a.slug, a.title, subtitle, a.poster);

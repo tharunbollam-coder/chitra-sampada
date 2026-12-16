@@ -116,7 +116,7 @@ const TYPE_CONFIG: Record<string, TypeConfig> = {
     container: 'bg-slate-50/70 border-slate-200 text-slate-800',
     dot: 'bg-sky-500',
     label: 'Anime Canon',
-    tagline: 'Anime-original episodes that expand the world or connect to the main storyline.'
+    tagline: 'Canon episodes created directly for the anime — covering both anime-original series (no manga) and anime-exclusive episodes that tie into the main story.'
   },
   'Mixed Canon/Filler': {
     badge: 'bg-purple-100 text-purple-900 border-purple-300',
@@ -165,7 +165,7 @@ function getEpisodeRanges(episodesStr: string | null | undefined): string[] {
       <div>
         <div class="flex items-center gap-2 mb-1">
           <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Filler Breakdown
+            Episode & Filler Guide
           </span>
           {hasBreakdownData && (
             <span class:list={[
@@ -179,7 +179,7 @@ function getEpisodeRanges(episodesStr: string | null | undefined): string[] {
           )}
         </div>
         <h2 class="font-heading text-xl sm:text-2xl font-bold text-[#0F172A]">
-          {anime.title} Filler List
+          {anime.title} Filler List & Episode Guide
         </h2>
           {hasBreakdownData ? (
             <div class="mt-2 space-y-2 max-w-2xl">
@@ -187,7 +187,7 @@ function getEpisodeRanges(episodesStr: string | null | undefined): string[] {
                 {summaryBreakdownText} {summaryGuidanceText}
               </p>
               <p class="text-xs text-slate-500 font-normal leading-relaxed">
-                <strong class="text-slate-700 font-semibold">Canon:</strong> adapts the main storyline. <strong class="text-slate-700 font-semibold">Anime Canon:</strong> anime-original story content connected to the plot. <strong class="text-slate-700 font-semibold">Mixed:</strong> blends canon with filler scenes. <strong class="text-slate-700 font-semibold">Filler:</strong> standalone side stories, safe to skip.
+                <strong class="text-slate-700 font-semibold">Canon:</strong> adapts the main storyline. <strong class="text-slate-700 font-semibold">Anime Canon:</strong> canon episodes created directly for the anime (including anime-original series). <strong class="text-slate-700 font-semibold">Mixed:</strong> blends canon with filler scenes. <strong class="text-slate-700 font-semibold">Filler:</strong> standalone side stories, safe to skip.
               </p>
             </div>
           ) : (

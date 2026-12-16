@@ -53,6 +53,7 @@ const smartUpdated = formatSmartUpdatedDate(rawLastUpdated);
 
 const { hasFillerData, isZeroFiller } = getAnimeFillerBadge(anime);
 const isMovie = anime.type === 'movie';
+const isSpecial = anime.type === 'special';
 const isAiring = (anime.status || '').toLowerCase().includes('airing');
 const isUpcoming = (anime.status || '').toLowerCase().includes('upcoming');
 const yearLabel = isAiring ? 'Since' : (isUpcoming ? 'Premieres' : 'Premiered');
@@ -349,6 +350,13 @@ const entitySchema = hasEditorialReview
               </div>
             )}
 
+            {isSpecial && (
+              <span class="text-xs font-bold px-3 py-1 rounded-full border tracking-wide select-none bg-amber-50 text-amber-800 border-amber-200 flex items-center gap-1.5 shadow-2xs">
+                <span>📺</span>
+                <span>TV Special</span>
+              </span>
+            )}
+
             {isMovie ? (
               <span class="text-xs font-bold px-3 py-1 rounded-full border tracking-wide select-none bg-purple-50 text-purple-700 border-purple-200 flex items-center gap-1.5 shadow-2xs">
                 <span>🎬</span>
@@ -385,10 +393,15 @@ const entitySchema = hasEditorialReview
             )}
 
             <!-- Episode Count / Runtime Quick-Fact -->
-            {(isMovie ? (anime.runtime ? formatRuntime(anime.runtime) : null) : (anime.episodes ? `${anime.episodes} episodes` : null)) && (
+            {!isMovie && anime.episodes > 0 && (
               <span class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1.5 shadow-2xs">
-                <span class="font-bold text-slate-800">{isMovie ? formatRuntime(anime.runtime) : anime.episodes}</span>
-                <span class="text-slate-500 font-normal">{isMovie ? '' : 'episodes'}</span>
+                <span class="font-bold text-slate-800">{anime.episodes}</span>
+                <span class="text-slate-500 font-normal">{Number(anime.episodes) === 1 ? 'episode' : 'episodes'}</span>
+              </span>
+            )}
+            {(isMovie || isSpecial) && anime.runtime && Number(anime.runtime) > 0 && (
+              <span class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1.5 shadow-2xs">
+                <span class="font-bold text-slate-800">{formatRuntime(anime.runtime)}</span>
               </span>
             )}
 

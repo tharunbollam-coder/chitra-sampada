@@ -3,6 +3,7 @@
 
 import {
   AnimeSlugValidationError,
+  normalizeMediaFormat,
   getAnimeById,
   saveAnimeCore,
   saveAnimeReview,
@@ -156,9 +157,10 @@ export async function handleAdminApi({ request, locals, url, params }) {
         return jsonResponse({ success: false, error: slugError }, 400);
       }
 
-      const isMovie = body.type === 'movie';
+      const normalizedType = normalizeMediaFormat(body.type, 'series');
+      const isMovie = normalizedType === 'movie';
       const parsedEpisodes = isMovie ? (parseInt(episodes, 10) || 1) : (parseInt(episodes, 10) || 0);
-      const parsedRuntime = (body.runtime !== undefined && body.runtime !== null && body.runtime !== '')
+      const parsedRuntime = (normalizedType === 'movie' || normalizedType === 'special') && body.runtime !== undefined && body.runtime !== null && body.runtime !== ''
         ? parseInt(body.runtime, 10)
         : null;
 
@@ -167,9 +169,9 @@ export async function handleAdminApi({ request, locals, url, params }) {
         id: cleanId,
         slug: cleanSlug,
         title: title.trim(),
-        type: isMovie ? 'movie' : 'series',
+        type: normalizedType,
         runtime: parsedRuntime,
-        movieCanonType: body.movieCanonType || null,
+        movieCanonType: isMovie ? (body.movieCanonType || null) : null,
         year: parseInt(year, 10) || 0,
         episodes: parsedEpisodes,
         personalRating: body.personalRating !== '' && body.personalRating !== null && body.personalRating !== undefined

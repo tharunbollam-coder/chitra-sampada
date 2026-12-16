@@ -1,7 +1,7 @@
 ---
 // src/components/anime/TabWatchOrder.astro
 import { renderWatchOrderMarkdown } from '../../lib/markdown.js';
-import { getWatchOrderLeadSentence } from '../../lib/seo-utils.ts';
+import { cleanPlainText, getWatchOrderLeadSentence } from '../../lib/seo-utils.ts';
 
 interface Props {
   anime: any;
@@ -19,6 +19,14 @@ const hasAnimeNote = watchOrderNote.length > 0;
 const parsedFranchiseNote = hasFranchiseNote ? renderWatchOrderMarkdown(franchiseWatchOrderNote) : '';
 const parsedAnimeNote = hasAnimeNote ? renderWatchOrderMarkdown(watchOrderNote) : '';
 
+function formatDurationMinutes(runtimeValue: any): string {
+  const mins = parseInt(runtimeValue, 10);
+  if (isNaN(mins) || mins <= 0) return '';
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return hours > 0 ? (rem > 0 ? `${hours}h ${rem}m` : `${hours}h`) : `${mins}m`;
+}
+
 interface ItemMetaInfo {
   formatLabel: string;
   formatClass: string;
@@ -26,10 +34,10 @@ interface ItemMetaInfo {
 }
 
 function getItemMeta(item: any): ItemMetaInfo {
-  const rawType = (item.type || '').toLowerCase();
+  const rawType = (item.type || '').trim().toLowerCase();
   const isMovie = rawType.includes('movie') || rawType === 'film';
-  const isSeries = rawType === 'series' || rawType.includes('tv');
   const isOvaOrSpecial = rawType.includes('ova') || rawType.includes('special') || rawType.includes('ona');
+  const isSeries = (rawType === 'series' || rawType.includes('tv')) && !isMovie && !isOvaOrSpecial;
 
   let formatLabel = '';
   // Badge colors matching TabFillerList.astro aesthetic
@@ -41,27 +49,29 @@ function getItemMeta(item: any): ItemMetaInfo {
   } else if (isSeries) {
     formatLabel = 'TV Series';
     formatClass = 'bg-sky-100 text-sky-900 border-sky-300';
+  } else if (isOvaOrSpecial) {
+    formatLabel = (rawType === 'special' || rawType === 'tv special') ? 'TV Special' : item.type;
+    formatClass = 'bg-amber-100 text-amber-900 border-amber-300';
   } else if (item.type) {
     formatLabel = item.type;
-    formatClass = isOvaOrSpecial
-      ? 'bg-amber-100 text-amber-900 border-amber-300'
-      : 'bg-slate-100 text-slate-800 border-slate-300';
+    formatClass = 'bg-slate-100 text-slate-800 border-slate-300';
   }
 
   let countLabel = '';
+  const durationLabel = formatDurationMinutes(item.runtime);
+  const epNum = Number(item.episodes);
+  const epLabel = !isNaN(epNum) && epNum > 0 ? `${epNum} ${epNum === 1 ? 'ep' : 'eps'}` : '';
+
   if (isMovie) {
-    if (item.runtime && Number(item.runtime) > 0) {
-      const mins = parseInt(item.runtime, 10);
-      const hours = Math.floor(mins / 60);
-      const rem = mins % 60;
-      countLabel = hours > 0 ? (rem > 0 ? `${hours}h ${rem}m` : `${hours}h`) : `${mins}m`;
+    countLabel = durationLabel;
+  } else if (isOvaOrSpecial) {
+    if (epLabel && durationLabel) {
+      countLabel = `${epLabel} · ${durationLabel}`;
+    } else {
+      countLabel = epLabel || durationLabel;
     }
   } else {
-    if (item.episodes && Number(item.episodes) > 0) {
-      countLabel = `${item.episodes} ${Number(item.episodes) === 1 ? 'ep' : 'eps'}`;
-    } else if (item.runtime && Number(item.runtime) > 0) {
-      countLabel = `${item.runtime}m`;
-    }
+    countLabel = epLabel || durationLabel;
   }
 
   return { formatLabel, formatClass, countLabel };
@@ -72,10 +82,16 @@ const watchOrderLeadSentence = getWatchOrderLeadSentence(
   hasFranchiseNote ? anime.franchiseName : null,
   watchOrderNote
 );
+const isFranchiseOrder = hasFranchiseNote && Boolean((anime.franchiseName || '').trim());
+const normalizedLead = watchOrderLeadSentence.trim().toLowerCase();
+const duplicatesAnimeNote = normalizedLead.length > 0 && cleanPlainText(watchOrderNote).toLowerCase().startsWith(normalizedLead);
+const duplicatesFranchiseNote = normalizedLead.length > 0 && cleanPlainText(franchiseWatchOrderNote).toLowerCase().startsWith(normalizedLead);
+const showWatchOrderSubtitle = isFranchiseOrder && Boolean(watchOrderLeadSentence) && !duplicatesAnimeNote && !duplicatesFranchiseNote;
 
-const rawAnimeType = (anime.type || 'series').toLowerCase();
+const rawAnimeType = (anime.type || 'series').trim().toLowerCase();
 const isMovie = rawAnimeType.includes('movie') || rawAnimeType === 'film';
-const isTVSeries = (rawAnimeType === 'series' || rawAnimeType.includes('tv')) && !isMovie;
+const isSpecial = rawAnimeType.includes('special') || rawAnimeType.includes('ova') || rawAnimeType.includes('ona');
+const isTVSeries = (rawAnimeType === 'series' || rawAnimeType.includes('tv')) && !isMovie && !isSpecial;
 ---
 
 <div class="space-y-6">
@@ -97,9 +113,11 @@ const isTVSeries = (rawAnimeType === 'series' || rawAnimeType.includes('tv')) &&
         <h2 class="font-heading text-xl sm:text-2xl font-bold text-[#0F172A]">
           {anime.title} Watch Order
         </h2>
-        <p class="text-xs sm:text-sm text-slate-600 font-normal mt-1.5 max-w-2xl leading-relaxed">
-          {watchOrderLeadSentence}
-        </p>
+        {showWatchOrderSubtitle && (
+          <p class="text-xs sm:text-sm text-slate-600 font-normal mt-1.5 max-w-2xl leading-relaxed">
+            {watchOrderLeadSentence}
+          </p>
+        )}
       </div>
     </div>
 

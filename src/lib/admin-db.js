@@ -181,6 +181,22 @@ export class AnimeSlugValidationError extends Error {
 }
 
 /** Save core anime fields + aliases, genres, vibes. */
+/**
+ * Normalize media format values to 'series', 'movie', or 'special'.
+ * @param {unknown} type
+ * @param {'series' | 'movie' | 'special'} [fallback]
+ */
+export function normalizeMediaFormat(type, fallback = 'series') {
+  if (type === undefined || type === null || String(type).trim() === '') {
+    return fallback;
+  }
+  const normalized = String(type).trim().toLowerCase();
+  if (normalized === 'movie' || normalized === 'film') return 'movie';
+  if (normalized === 'special' || normalized === 'tv special') return 'special';
+  if (normalized === 'series' || normalized === 'tv series' || normalized === 'tv') return 'series';
+  return fallback;
+}
+
 export async function saveAnimeCore(data, contextOrLocals = null) {
   const db = await getDatabase(contextOrLocals);
   const {
@@ -242,8 +258,9 @@ export async function saveAnimeCore(data, contextOrLocals = null) {
     throw new AnimeSlugValidationError(RESERVED_ANIME_SLUG_MESSAGE);
   }
 
-  const finalType = type === 'movie' ? 'movie' : (existing?.type === 'movie' && type === undefined ? 'movie' : 'series');
-  const finalRuntime = finalType === 'movie'
+  const existingType = existing?.type ? normalizeMediaFormat(existing.type, 'series') : 'series';
+  const finalType = normalizeMediaFormat(type, existingType);
+  const finalRuntime = (finalType === 'movie' || finalType === 'special')
     ? ((runtime !== undefined && runtime !== null && runtime !== '') ? Number(runtime) : (existing?.runtime ?? null))
     : null;
   const finalMovieCanonType = finalType === 'movie'

@@ -338,6 +338,11 @@ const mostMissingText = sortedMissing.length > 0
                       Movie
                     </span>
                   )}
+                  {anime.type === 'special' && (
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-800/80 shrink-0">
+                      Special
+                    </span>
+                  )}
                   {anime.personalRating !== null && anime.personalRating !== undefined && anime.personalRating !== '' ? (
                     <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-950/70 text-amber-300 border border-amber-700/60 shrink-0 shadow-xs" title={`Rating: ${anime.personalRating}/10`}>
                       <span class="text-amber-400">★</span> {anime.personalRating}
@@ -355,7 +360,9 @@ const mostMissingText = sortedMissing.length > 0
                 <div class="text-xs text-slate-400">
                   {anime.type === 'movie'
                     ? `Movie ${anime.runtime ? `(${anime.runtime}m)` : ''}`
-                    : `${anime.episodes} eps ${anime.hasFillerData && typeof anime.fillerPercentage === 'number' ? `(${anime.fillerPercentage}% filler)` : ''}`}
+                    : anime.type === 'special'
+                      ? `TV Special${anime.episodes ? ` • ${anime.episodes} ${Number(anime.episodes) === 1 ? 'ep' : 'eps'}` : ''}${anime.runtime ? ` (${anime.runtime}m)` : ''}`
+                      : `${anime.episodes} eps ${anime.hasFillerData && typeof anime.fillerPercentage === 'number' ? `(${anime.fillerPercentage}% filler)` : ''}`}
                 </div>
               </td>
               <td class="py-4 px-4">

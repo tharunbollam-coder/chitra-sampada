@@ -20,6 +20,20 @@ const posterSizes = `(min-width: 80rem) 249px, (min-width: 64rem) ${wideGrid ? '
 const isNew = isRecentlyAdded(anime.createdAt || anime.created_at || anime.addedDate || anime.added_date);
 const { hasFillerData, isZeroFiller } = getAnimeFillerBadge(anime);
 const isMovie = anime.type === 'movie';
+const isSpecial = anime.type === 'special';
+
+const specialMetaParts: string[] = [];
+if (anime.episodes && Number(anime.episodes) > 0) {
+  specialMetaParts.push(`${anime.episodes} ${Number(anime.episodes) === 1 ? 'ep' : 'eps'}`);
+}
+if (anime.runtime && Number(anime.runtime) > 0) {
+  specialMetaParts.push(`${anime.runtime}m`);
+}
+const formatMetaText = isMovie
+  ? (anime.runtime ? `${anime.runtime}m` : 'Movie')
+  : isSpecial
+    ? (specialMetaParts.length > 0 ? specialMetaParts.join(' · ') : 'Special')
+    : `${anime.episodes} eps`;
 
 // Format status styling
 const normalizedStatus = (anime.status || '').trim().toLowerCase();
@@ -144,7 +158,7 @@ const hasEpisodes = !isNaN(numEpisodes) && numEpisodes > 0;
       <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">
         <span>{anime.year}</span>
         <span class="text-gray-300 dark:text-gray-600">·</span>
-        <span>{isMovie ? (anime.runtime ? `${anime.runtime}m` : 'Movie') : `${anime.episodes} eps`}</span>
+        <span>{formatMetaText}</span>
       </div>
 
       <!-- Multiple Genre Tag Chips (Mobile Only) -->
@@ -173,18 +187,27 @@ const hasEpisodes = !isNaN(numEpisodes) && numEpisodes > 0;
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border tracking-wide select-none bg-purple-50 text-purple-700 border-purple-200">
             Movie
           </span>
-        ) : hasFillerData ? (
-          <span
-            class:list={[
-              'text-[10px] font-bold px-2 py-0.5 rounded-full border tracking-wide select-none',
-              isZeroFiller
-                ? 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]'
-                : 'bg-slate-100 text-slate-700 border-slate-200'
-            ]}
-          >
-            {isZeroFiller ? '0% Filler' : `${anime.fillerPercentage}% Filler`}
-          </span>
-        ) : null}
+        ) : (
+          <>
+            {isSpecial && (
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border tracking-wide select-none bg-amber-50 text-amber-800 border-amber-200">
+                Special
+              </span>
+            )}
+            {hasFillerData && (
+              <span
+                class:list={[
+                  'text-[10px] font-bold px-2 py-0.5 rounded-full border tracking-wide select-none',
+                  isZeroFiller
+                    ? 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]'
+                    : 'bg-slate-100 text-slate-700 border-slate-200'
+                ]}
+              >
+                {isZeroFiller ? '0% Filler' : `${anime.fillerPercentage}% Filler`}
+              </span>
+            )}
+          </>
+        )}
 
         {displayStatus && (
           <span class:list={['text-[10px] font-semibold px-2 py-0.5 rounded border', statusBadgeClass]}>
@@ -226,18 +249,27 @@ const hasEpisodes = !isNaN(numEpisodes) && numEpisodes > 0;
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border tracking-wide select-none bg-purple-50 text-purple-700 border-purple-200">
               Movie
             </span>
-          ) : hasFillerData ? (
-            <span
-              class:list={[
-                'text-[10px] font-bold px-2.5 py-0.5 rounded-full border tracking-wide select-none',
-                isZeroFiller
-                  ? 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]'
-                  : 'bg-slate-100 text-slate-700 border-slate-200'
-              ]}
-            >
-              {isZeroFiller ? '0% Filler' : `${anime.fillerPercentage}% Filler`}
-            </span>
-          ) : null}
+          ) : (
+            <>
+              {isSpecial && (
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border tracking-wide select-none bg-amber-50 text-amber-800 border-amber-200">
+                  Special
+                </span>
+              )}
+              {hasFillerData && (
+                <span
+                  class:list={[
+                    'text-[10px] font-bold px-2.5 py-0.5 rounded-full border tracking-wide select-none',
+                    isZeroFiller
+                      ? 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]'
+                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                  ]}
+                >
+                  {isZeroFiller ? '0% Filler' : `${anime.fillerPercentage}% Filler`}
+                </span>
+              )}
+            </>
+          )}
         </div>
       </div>
 
@@ -254,7 +286,7 @@ const hasEpisodes = !isNaN(numEpisodes) && numEpisodes > 0;
       <div class="flex items-center gap-2 text-xs text-slate-500 font-medium">
         <span>{anime.year}</span>
         <span class="text-slate-300">•</span>
-        <span>{isMovie ? (anime.runtime ? `${anime.runtime}m` : 'Movie') : `${anime.episodes} eps`}</span>
+        <span>{formatMetaText}</span>
         {anime.genres && anime.genres.length > 0 && (
           <>
             <span class="text-slate-300">•</span>

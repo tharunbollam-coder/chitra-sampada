@@ -31,6 +31,7 @@ const zeroFillerCount = animeList.filter(isZeroFiller).length;
 const communityCount = animeList.filter((a: any) => a.communitySuggested).length;
 const seriesCount = animeList.filter((a: any) => (a.type || 'series') === 'series').length;
 const movieCount = animeList.filter((a: any) => a.type === 'movie').length;
+const specialCount = animeList.filter((a: any) => a.type === 'special').length;
 
 const siteOrigin = (siteConfig.siteUrl || (Astro.site ? Astro.site.origin : 'https://chitrasampada.com')).replace(/\/+$/, '');
 const canonicalUrl = `${siteOrigin}/anime/catalog`;
@@ -226,6 +227,16 @@ const breadcrumbSchema = {
             >
               Movies ({movieCount})
             </button>
+            {specialCount > 0 && (
+              <button
+                type="button"
+                data-format="special"
+                aria-pressed="false"
+                class="format-tab-btn px-3 py-1 rounded-full text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all"
+              >
+                TV Specials ({specialCount})
+              </button>
+            )}
           </div>
 
           <!-- Custom Styled Sort Dropdown -->
