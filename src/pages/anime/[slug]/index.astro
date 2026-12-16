@@ -160,6 +160,29 @@ const breadcrumbSchema = {
   "itemListElement": breadcrumbItems
 };
 
+const reviewDateSource = (anime as any).addedDate || rawLastUpdated;
+let reviewDateIso: string | undefined;
+if (reviewDateSource) {
+  const normalizedDate = typeof reviewDateSource === 'string' && reviewDateSource.includes(' ') && !reviewDateSource.includes('T')
+    ? reviewDateSource.replace(' ', 'T') + 'Z'
+    : reviewDateSource;
+  const parsedDate = new Date(normalizedDate);
+  if (!isNaN(parsedDate.getTime())) {
+    reviewDateIso = parsedDate.toISOString();
+  }
+}
+
+const hasWatchOrderTab = availableTabs.some((tab) => tab.key === 'watch-order');
+const hasFillerListTab = availableTabs.some((tab) => tab.key === 'filler-list');
+const hasPersonalGuideTab = availableTabs.some((tab) => tab.key === 'review' || tab.key === 'lessons');
+const heroGuideSubtitle = hasWatchOrderTab && hasFillerListTab
+  ? (hasPersonalGuideTab ? 'Watch Order, Filler List & Honest Guide' : 'Watch Order, Filler List & Episode Guide')
+  : hasWatchOrderTab
+    ? (hasPersonalGuideTab ? 'Watch Order & Honest Guide' : 'Watch Order & Guide')
+    : hasFillerListTab
+      ? (hasPersonalGuideTab ? 'Filler List & Honest Guide' : 'Filler List & Episode Guide')
+      : (hasPersonalGuideTab ? 'Honest Review & Anime Guide' : (isMovie ? 'Movie Overview & Guide' : 'Anime Overview & Guide'));
+
 const reviewBodyText = anime.review?.paragraphs?.trim();
 const rating = anime.personalRating;
 const hasEditorialReview = Boolean(reviewBodyText) && availableTabs.some((tab) => tab.key === 'review')
@@ -177,12 +200,11 @@ const animeEntity = {
   ...(!isMovie && anime.episodes ? { "numberOfEpisodes": anime.episodes } : {})
 };
 
-const entitySchema = hasEditorialReview
+const reviewSchema = hasEditorialReview
   ? {
-    "@context": "https://schema.org",
     "@type": "Review",
-    "url": canonicalUrl,
-    "itemReviewed": animeEntity,
+    "name": anime.review?.heading?.trim() || `${anime.title} Review`,
+    ...(reviewDateIso ? { "datePublished": reviewDateIso } : {}),
     "reviewRating": {
       "@type": "Rating",
       "ratingValue": rating,
@@ -190,8 +212,8 @@ const entitySchema = hasEditorialReview
       "worstRating": "1"
     },
     "author": {
-      "@type": "Person",
-      "name": "Chitra Sampada Editorial",
+      "@type": "Organization",
+      "name": "Chitra Sampada",
       "url": `${siteOrigin}/about`
     },
     "publisher": {
@@ -201,10 +223,13 @@ const entitySchema = hasEditorialReview
     },
     "reviewBody": reviewBodyText
   }
-  : {
-    "@context": "https://schema.org",
-    ...animeEntity
-  };
+  : null;
+
+const entitySchema = {
+  "@context": "https://schema.org",
+  ...animeEntity,
+  ...(reviewSchema ? { "review": reviewSchema } : {})
+};
 ---
 
 <BaseLayout
@@ -325,6 +350,7 @@ const entitySchema = hasEditorialReview
                 {airStatusInfo.explanation && (
                   <div
                     id="air-status-popover"
+                    data-nosnippet
                     role="tooltip"
                     class="hidden absolute top-full mt-2 z-50 w-[280px] sm:w-[290px] p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl text-left"
                   >
@@ -436,6 +462,7 @@ const entitySchema = hasEditorialReview
                 <!-- Popover / Tooltip -->
                 <div
                   id="age-rating-popover"
+                  data-nosnippet
                   role="tooltip"
                   class="hidden absolute top-full mt-2 z-50 w-[280px] sm:w-[290px] p-3.5 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl text-left"
                 >
@@ -471,6 +498,9 @@ const entitySchema = hasEditorialReview
             <h1 id="anime-detail-title" class="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight font-heading leading-tight">
               {anime.title}
             </h1>
+            <p class="mt-1.5 text-sm sm:text-base font-medium text-slate-500">
+              {heroGuideSubtitle}
+            </p>
           </div>
 
           <!-- Quick Synopsis -->

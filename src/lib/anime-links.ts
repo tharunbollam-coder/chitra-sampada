@@ -6,7 +6,8 @@ const legacyTabs = [...Object.keys(ANIME_TABS), 'my-take', 'filler'];
 const legacyTabPath = new RegExp(`^(/anime/(?!tag/)[^/]+)/(?:${legacyTabs.join('|')})/?$`);
 
 export function isLegacyAnimeTab(tab: string): boolean {
-  return legacyTabs.includes(tab);
+  const normalizedTab = (tab || '').replace(/\/+$/, '').toLowerCase();
+  return legacyTabs.includes(normalizedTab);
 }
 
 export function canonicalizeAnimeTabHref(href: string, baseUrl = siteOrigin): string {

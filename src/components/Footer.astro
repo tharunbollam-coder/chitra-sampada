@@ -8,8 +8,8 @@ const currentYear = new Date().getFullYear();
 const isAnimeActive = currentPath === '/anime';
 const isBlogActive = currentPath.startsWith('/blog');
 const isAboutActive = currentPath === '/about';
-const isZeroFillerActive = currentPath === '/anime/catalog' && Astro.url.searchParams.get('filter') === 'zero';
-const isCatalogActive = currentPath === '/anime/catalog' && !Astro.url.searchParams.get('filter');
+const isZeroFillerActive = currentPath === '/anime/tag/zero-filler';
+const isCatalogActive = currentPath === '/anime/catalog';
 const isContactActive = currentPath === '/contact';
 
 const isPrivacyActive = currentPath === '/privacy';
@@ -172,7 +172,7 @@ const isDisclaimerActive = currentPath === '/disclaimer';
           </li>
           <li>
             <a
-              href="/anime/catalog?filter=zero"
+              href="/anime/tag/zero-filler"
               class:list={[
                 'inline-flex items-center px-2 py-1 -ml-2 rounded-lg transition-colors',
                 isZeroFillerActive

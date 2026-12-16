@@ -1,6 +1,7 @@
 ---
 // src/components/anime/TabWatchOrder.astro
 import { renderWatchOrderMarkdown } from '../../lib/markdown.js';
+import { getAnimeFillerBadge } from '../../lib/filler-utils.js';
 import { cleanPlainText, getWatchOrderLeadSentence } from '../../lib/seo-utils.ts';
 
 interface Props {
@@ -92,6 +93,9 @@ const rawAnimeType = (anime.type || 'series').trim().toLowerCase();
 const isMovie = rawAnimeType.includes('movie') || rawAnimeType === 'film';
 const isSpecial = rawAnimeType.includes('special') || rawAnimeType.includes('ova') || rawAnimeType.includes('ona');
 const isTVSeries = (rawAnimeType === 'series' || rawAnimeType.includes('tv')) && !isMovie && !isSpecial;
+const { hasFillerData, isZeroFiller } = getAnimeFillerBadge(anime);
+const hasFillerNote = Boolean((anime.fillerNote || '').trim().length > 0);
+const showFillerNoteCallout = isTVSeries && !isZeroFiller && (hasFillerData || hasFillerNote);
 ---
 
 <div class="space-y-6">
@@ -121,8 +125,8 @@ const isTVSeries = (rawAnimeType === 'series' || rawAnimeType.includes('tv')) &&
       </div>
     </div>
 
-    <!-- Static Filler Note Callout (TV Series only) -->
-    {isTVSeries && (
+    <!-- Static Filler Note Callout (TV Series with filler or mixed episodes) -->
+    {showFillerNoteCallout && (
       <div class="mb-5 rounded-xl bg-amber-50/90 border border-amber-200/90 px-4 py-3 text-sm text-amber-950 flex items-start gap-3">
         <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />

@@ -83,7 +83,16 @@ function getBadgeStyle(badge: string, isCanon: boolean) {
                           {idx + 1}
                         </span>
                         <h4 class="font-heading font-bold text-slate-900 text-sm sm:text-base leading-snug">
-                          {item.title}
+                          {item.linkSlug ? (
+                            <a
+                              href={canonicalizeAnimeTabHref(`/anime/${item.linkSlug}`)}
+                              class="hover:text-indigo-600 hover:underline transition-colors"
+                            >
+                              {item.title}
+                            </a>
+                          ) : (
+                            item.title
+                          )}
                         </h4>
                       </div>
                       <span class:list={[
@@ -104,14 +113,15 @@ function getBadgeStyle(badge: string, isCanon: boolean) {
                     )}
                   </div>
 
-                  <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between">
+                  <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
                     <span class="text-[11px] font-medium text-slate-400">Franchise Canon</span>
                     {item.linkSlug ? (
                       <a
                         href={canonicalizeAnimeTabHref(`/anime/${item.linkSlug}`)}
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition-colors"
+                        aria-label={`Open ${item.title} watch order and guide`}
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition-colors shrink-0"
                       >
-                        <span>View Details</span>
+                        <span>Watch Guide</span>
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                         </svg>
@@ -154,7 +164,16 @@ function getBadgeStyle(badge: string, isCanon: boolean) {
                           {idx + 1}
                         </span>
                         <h4 class="font-heading font-bold text-slate-900 text-sm sm:text-base leading-snug">
-                          {item.title}
+                          {item.linkSlug ? (
+                            <a
+                              href={canonicalizeAnimeTabHref(`/anime/${item.linkSlug}`)}
+                              class="hover:text-indigo-600 hover:underline transition-colors"
+                            >
+                              {item.title}
+                            </a>
+                          ) : (
+                            item.title
+                          )}
                         </h4>
                       </div>
                       <span class:list={[
@@ -175,14 +194,15 @@ function getBadgeStyle(badge: string, isCanon: boolean) {
                     )}
                   </div>
 
-                  <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between">
+                  <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
                     <span class="text-[11px] font-medium text-slate-400">Standalone Media</span>
                     {item.linkSlug ? (
                       <a
                         href={canonicalizeAnimeTabHref(`/anime/${item.linkSlug}`)}
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition-colors"
+                        aria-label={`Open ${item.title} guide`}
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition-colors shrink-0"
                       >
-                        <span>View Details</span>
+                        <span>Watch Guide</span>
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                         </svg>

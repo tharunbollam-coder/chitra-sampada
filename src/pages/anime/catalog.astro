@@ -5,7 +5,7 @@ import AnimeCard from '../../components/AnimeCard.astro';
 import { getCompactAnimeList, getAllVibes } from '../../lib/d1.js';
 import { publicDataUnavailable } from '../../lib/public-response.js';
 import { serializeScriptJson } from '../../lib/script-json.ts';
-import { hasCatalogFilters } from '../../lib/catalog-filters.js';
+import { hasCatalogFilters, getCatalogPageHref, getCatalogPageNumbers } from '../../lib/catalog-filters.js';
 import { isZeroFiller } from '../../lib/filler-utils.js';
 import { siteConfig } from '../../config/site.js';
 
@@ -18,10 +18,24 @@ const data = await Promise.all([
 if (data instanceof Response) return data;
 const [animeList, vibes] = data;
 
-if (hasCatalogFilters(Astro.url.searchParams)) {
+const ITEMS_PER_PAGE = 24;
+const isFilteredCatalog = hasCatalogFilters(Astro.url.searchParams);
+if (isFilteredCatalog) {
   Astro.response.headers.set('X-Robots-Tag', 'noindex');
   Astro.response.headers.set('Cache-Control', 'no-store');
 }
+
+const totalSsrPages = Math.max(1, Math.ceil(animeList.length / ITEMS_PER_PAGE));
+const rawPageParam = parseInt(Astro.url.searchParams.get('page') || '1', 10);
+const ssrPage = !isFilteredCatalog && !isNaN(rawPageParam) && rawPageParam >= 2
+  ? Math.min(rawPageParam, totalSsrPages)
+  : 1;
+const ssrStartIndex = (ssrPage - 1) * ITEMS_PER_PAGE;
+const ssrEndIndex = ssrStartIndex + ITEMS_PER_PAGE;
+const ssrStartCount = animeList.length === 0 ? 0 : ssrStartIndex + 1;
+const ssrEndCount = Math.min(ssrEndIndex, animeList.length);
+const ssrShowPagination = totalSsrPages > 1;
+const ssrPages = getCatalogPageNumbers(totalSsrPages, ssrPage);
 
 // Metrics
 const watchedCount = animeList.filter((a: any) => a.honestyStatus === 'watched').length;
@@ -34,7 +48,12 @@ const movieCount = animeList.filter((a: any) => a.type === 'movie').length;
 const specialCount = animeList.filter((a: any) => a.type === 'special').length;
 
 const siteOrigin = (siteConfig.siteUrl || (Astro.site ? Astro.site.origin : 'https://chitrasampada.com')).replace(/\/+$/, '');
-const canonicalUrl = `${siteOrigin}/anime/catalog`;
+const canonicalUrl = !isFilteredCatalog && ssrPage >= 2
+  ? `${siteOrigin}/anime/catalog?page=${ssrPage}`
+  : `${siteOrigin}/anime/catalog`;
+const catalogPageTitle = !isFilteredCatalog && ssrPage >= 2
+  ? `Complete Anime Catalog (Page ${ssrPage}) | Chitra Sampada`
+  : 'Complete Anime Catalog: Filter by Watch Status & Formats';
 
 const breadcrumbSchema = {
   "@context": "https://schema.org",
@@ -63,7 +82,7 @@ const breadcrumbSchema = {
 ---
 
 <BaseLayout
-  title="Complete Anime Catalog: Filter by Watch Status & Formats"
+  title={catalogPageTitle}
   description="Search and filter the complete Chitra Sampada anime catalog. Browse by personal watch status, TV or movie formats, zero-filler titles, and curated vibes."
   canonicalUrl={canonicalUrl}
 >
@@ -338,52 +357,86 @@ const breadcrumbSchema = {
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
     <!-- The Grid of All Anime Cards -->
     <div id="anime-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 md:gap-7">
-      {animeList.map((anime: any) => (
-        <AnimeCard anime={anime} headingLevel={2} wideGrid />
+      {animeList.map((anime: any, index: number) => (
+        <AnimeCard
+          anime={anime}
+          headingLevel={2}
+          wideGrid
+          hidden={index < ssrStartIndex || index >= ssrEndIndex}
+          priority={index >= ssrStartIndex && index < ssrStartIndex + 4}
+        />
       ))}
     </div>
 
     <!-- Pagination Controls (Hidden when total matching results are 24 or fewer) -->
     <nav
       id="pagination-container"
-      class="hidden mt-10 pt-8 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4"
+      class:list={[
+        'mt-10 pt-8 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4',
+        !ssrShowPagination && 'hidden'
+      ]}
       aria-label="Anime catalog pagination"
     >
       <!-- "Showing X–Y of Z anime" counter -->
       <p id="pagination-range-counter" class="text-xs sm:text-sm text-slate-600 font-normal order-2 sm:order-1">
-        Showing <span id="pagination-range-start" class="font-bold text-slate-900">1</span>–<span id="pagination-range-end" class="font-bold text-slate-900">24</span> of <span id="pagination-range-total" class="font-bold text-slate-900">0</span> anime
+        Showing <span id="pagination-range-start" class="font-bold text-slate-900">{ssrStartCount}</span>–<span id="pagination-range-end" class="font-bold text-slate-900">{ssrEndCount}</span> of <span id="pagination-range-total" class="font-bold text-slate-900">{animeList.length}</span> anime
       </p>
 
-      <!-- Page navigation buttons -->
+      <!-- Page navigation links -->
       <div class="flex items-center gap-1.5 order-1 sm:order-2 flex-wrap justify-center">
-        <!-- Previous Page Button -->
-        <button
-          type="button"
+        <!-- Previous Page Link -->
+        <a
           id="pagination-prev-btn"
-          class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 hover:border-slate-300 text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-slate-200"
+          href={ssrPage > 1 ? getCatalogPageHref(ssrPage - 1) : undefined}
+          aria-disabled={ssrPage <= 1 ? 'true' : undefined}
+          class:list={[
+            'inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 hover:border-slate-300 text-xs font-semibold shadow-2xs transition-all cursor-pointer',
+            ssrPage <= 1 && 'opacity-40 pointer-events-none hover:bg-white hover:border-slate-200'
+          ]}
           aria-label="Previous Page"
         >
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>
           <span class="hidden sm:inline">Previous</span>
-        </button>
+        </a>
 
-        <!-- Numbered Page Buttons & Ellipsis Container -->
-        <div id="pagination-pages-list" class="flex items-center gap-1.5"></div>
+        <!-- Numbered Page Links & Ellipsis Container -->
+        <div id="pagination-pages-list" class="flex items-center gap-1.5">
+          {ssrPages.map((p) => (
+            p === '...' ? (
+              <span class="w-9 h-9 flex items-center justify-center text-xs text-slate-400 font-bold select-none">…</span>
+            ) : (
+              <a
+                href={getCatalogPageHref(Number(p))}
+                class={p === ssrPage
+                  ? 'w-9 h-9 rounded-xl bg-[#6366F1] text-white text-xs font-bold shadow-sm shadow-indigo-500/20 flex items-center justify-center transition-all cursor-pointer'
+                  : 'w-9 h-9 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 hover:border-slate-300 text-xs font-semibold shadow-2xs flex items-center justify-center transition-all cursor-pointer'}
+                aria-label={`Page ${p}`}
+                aria-current={p === ssrPage ? 'page' : undefined}
+              >
+                {p}
+              </a>
+            )
+          ))}
+        </div>
 
-        <!-- Next Page Button -->
-        <button
-          type="button"
+        <!-- Next Page Link -->
+        <a
           id="pagination-next-btn"
-          class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 hover:border-slate-300 text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-slate-200"
+          href={ssrPage < totalSsrPages ? getCatalogPageHref(ssrPage + 1) : undefined}
+          aria-disabled={ssrPage >= totalSsrPages ? 'true' : undefined}
+          class:list={[
+            'inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 hover:border-slate-300 text-xs font-semibold shadow-2xs transition-all cursor-pointer',
+            ssrPage >= totalSsrPages && 'opacity-40 pointer-events-none hover:bg-white hover:border-slate-200'
+          ]}
           aria-label="Next Page"
         >
           <span class="hidden sm:inline">Next</span>
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
           </svg>
-        </button>
+        </a>
       </div>
     </nav>
 
@@ -422,7 +475,7 @@ const breadcrumbSchema = {
   <!-- CLIENT-SIDE FILTERING & PAGINATION SCRIPT -->
   <script>
     // @ts-nocheck
-    import { CATALOG_FILTERS, CATALOG_FORMATS, CATALOG_SORTS, CATALOG_QUERY_PARAMETERS } from '../../lib/catalog-filters.js';
+    import { CATALOG_FILTERS, CATALOG_FORMATS, CATALOG_SORTS, CATALOG_QUERY_PARAMETERS, getCatalogPageHref, getCatalogPageNumbers } from '../../lib/catalog-filters.js';
     const STORAGE_KEY = 'chitra_catalog_state';
     const NAV_AWAY_KEY = 'chitra_catalog_nav_away';
     let isPopStateActive = false;
@@ -701,7 +754,9 @@ const breadcrumbSchema = {
           if (catalogIntroDesc) catalogIntroDesc.textContent = defaultDesc;
           if (vibeBadgeContainer) vibeBadgeContainer.classList.add('hidden');
           if (breadcrumbPageLabel) breadcrumbPageLabel.textContent = "Full Catalog";
-          document.title = "Full Anime Catalog — Chitra Sampada";
+          document.title = currentPage > 1
+            ? `Complete Anime Catalog (Page ${currentPage}) | Chitra Sampada`
+            : 'Complete Anime Catalog: Filter by Watch Status & Formats';
         }
       }
 
@@ -767,19 +822,16 @@ const breadcrumbSchema = {
         }
       }
 
-      function getPageNumbers(total, current) {
-        if (total <= 7) {
-          const pages = [];
-          for (let i = 1; i <= total; i++) pages.push(i);
-          return pages;
-        }
-        if (current <= 4) {
-          return [1, 2, 3, 4, 5, '...', total];
-        }
-        if (current >= total - 3) {
-          return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
-        }
-        return [1, '...', current - 1, current, current + 1, '...', total];
+      function buildPageUrl(pageNumber) {
+        const params = new URLSearchParams();
+        if (currentFilter && currentFilter !== 'all') params.set('filter', currentFilter);
+        if (currentFormat && currentFormat !== 'all') params.set('format', currentFormat);
+        if (currentVibe) params.set('vibe', currentVibe);
+        if (currentSort && currentSort !== 'default') params.set('sort', currentSort);
+        if (searchQuery && searchQuery.trim()) params.set('q', searchQuery.trim());
+        if (pageNumber > 1) params.set('page', String(pageNumber));
+        const query = params.toString();
+        return query ? `${window.location.pathname}?${query}` : getCatalogPageHref(pageNumber, window.location.pathname);
       }
 
       let currentMatchingCards = [];
@@ -802,15 +854,33 @@ const breadcrumbSchema = {
         if (rangeTotal) rangeTotal.textContent = totalMatches;
 
         if (prevBtn) {
-          prevBtn.disabled = (currentPage <= 1);
+          const prevDisabled = currentPage <= 1;
+          if (prevDisabled) {
+            prevBtn.removeAttribute('href');
+            prevBtn.setAttribute('aria-disabled', 'true');
+            prevBtn.classList.add('opacity-40', 'pointer-events-none', 'hover:bg-white', 'hover:border-slate-200');
+          } else {
+            prevBtn.setAttribute('href', buildPageUrl(currentPage - 1));
+            prevBtn.removeAttribute('aria-disabled');
+            prevBtn.classList.remove('opacity-40', 'pointer-events-none', 'hover:bg-white', 'hover:border-slate-200');
+          }
         }
         if (nextBtn) {
-          nextBtn.disabled = (currentPage >= totalPages);
+          const nextDisabled = currentPage >= totalPages;
+          if (nextDisabled) {
+            nextBtn.removeAttribute('href');
+            nextBtn.setAttribute('aria-disabled', 'true');
+            nextBtn.classList.add('opacity-40', 'pointer-events-none', 'hover:bg-white', 'hover:border-slate-200');
+          } else {
+            nextBtn.setAttribute('href', buildPageUrl(currentPage + 1));
+            nextBtn.removeAttribute('aria-disabled');
+            nextBtn.classList.remove('opacity-40', 'pointer-events-none', 'hover:bg-white', 'hover:border-slate-200');
+          }
         }
 
         if (pagesList) {
           pagesList.innerHTML = '';
-          const pages = getPageNumbers(totalPages, currentPage);
+          const pages = getCatalogPageNumbers(totalPages, currentPage);
 
           pages.forEach((p) => {
             if (p === '...') {
@@ -819,18 +889,19 @@ const breadcrumbSchema = {
               span.textContent = '…';
               pagesList.appendChild(span);
             } else {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = p === currentPage
+              const link = document.createElement('a');
+              link.href = buildPageUrl(p);
+              link.className = p === currentPage
                 ? 'w-9 h-9 rounded-xl bg-[#6366F1] text-white text-xs font-bold shadow-sm shadow-indigo-500/20 flex items-center justify-center transition-all cursor-pointer'
                 : 'w-9 h-9 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 hover:border-slate-300 text-xs font-semibold shadow-2xs flex items-center justify-center transition-all cursor-pointer';
-              btn.textContent = p;
-              btn.setAttribute('aria-label', `Page ${p}`);
-              if (p === currentPage) btn.setAttribute('aria-current', 'page');
-              btn.onclick = () => {
+              link.textContent = p;
+              link.setAttribute('aria-label', `Page ${p}`);
+              if (p === currentPage) link.setAttribute('aria-current', 'page');
+              link.onclick = (e) => {
+                e.preventDefault();
                 goToPage(p, totalPages);
               };
-              pagesList.appendChild(btn);
+              pagesList.appendChild(link);
             }
           });
         }
@@ -863,6 +934,8 @@ const breadcrumbSchema = {
       function goToPage(newPage, totalPages) {
         if (newPage < 1 || newPage > totalPages || newPage === currentPage) return;
         currentPage = newPage;
+        const vibeObj = vibes.find((v) => v.id === currentVibe || v.slug === currentVibe);
+        updateHeaderForVibe(vibeObj);
         updateUrl(true);
         applyPagination();
         scrollGridIntoView();
@@ -938,14 +1011,16 @@ const breadcrumbSchema = {
       }
 
       if (prevBtn) {
-        prevBtn.onclick = () => {
+        prevBtn.onclick = (e) => {
+          e.preventDefault();
           const totalPages = Math.ceil(currentMatchingCards.length / ITEMS_PER_PAGE) || 1;
           goToPage(currentPage - 1, totalPages);
         };
       }
 
       if (nextBtn) {
-        nextBtn.onclick = () => {
+        nextBtn.onclick = (e) => {
+          e.preventDefault();
           const totalPages = Math.ceil(currentMatchingCards.length / ITEMS_PER_PAGE) || 1;
           goToPage(currentPage + 1, totalPages);
         };

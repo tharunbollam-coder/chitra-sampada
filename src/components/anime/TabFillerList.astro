@@ -245,7 +245,7 @@ function getEpisodeRanges(episodesStr: string | null | undefined): string[] {
 
       <!-- Episode Sections per Active Category (Flowing Text Layout - only if breakdown ranges exist) -->
       {hasBreakdownData && (
-        <div data-nosnippet class="space-y-5">
+        <div class="space-y-5">
         {types.map((entry: any) => {
           const conf = getTypeConfig(entry.type);
           const isFillerType = entry.type === 'Filler';

@@ -1,9 +1,10 @@
 // src/lib/seo-utils.ts
 /**
  * SEO metadata formatting utilities and helpers for Chitra Sampada.
- * Generates human-readable, snippet-optimized titles and descriptions (140-160 chars)
+ * Generates human-readable, snippet-optimized titles and descriptions (140-158 chars)
  * without raw data dumps, concatenated arrays, or boilerplate brand suffixes.
  */
+import { getAnimeFillerBadge } from './filler-utils.js';
 
 /**
  * Strip markdown syntax, HTML tags, and excessive punctuation to produce clean plain text.
@@ -52,7 +53,7 @@ export function truncateDescription(text: string | null | undefined, maxLen = 16
 /**
  * Accumulate clean full sentences within a maximum character limit.
  */
-export function cutAtSentenceBoundary(text: string | null | undefined, maxLen = 155): string {
+export function cutAtSentenceBoundary(text: string | null | undefined, maxLen = 158): string {
   const cleaned = cleanPlainText(text);
   if (!cleaned) return '';
   if (cleaned.length <= maxLen) return cleaned;
@@ -68,8 +69,8 @@ export function cutAtSentenceBoundary(text: string | null | undefined, maxLen = 
     }
   }
 
-  if (result.length >= 60) return result;
-  return truncateDescription(cleaned, maxLen - 3);
+  if (result.length >= Math.min(135, maxLen - 20)) return result;
+  return truncateDescription(cleaned, maxLen, Math.min(125, maxLen - 20));
 }
 
 /**
@@ -111,31 +112,139 @@ export function getWatchOrderLeadSentence(
   return `Complete chronological watch order and viewing guide for ${cleanTitle}.`;
 }
 
+function formatMetaTopicLabel(tab: { key: string; label: string }): string {
+  if (tab.key === 'watch-order') return 'watch order';
+  if (tab.key === 'filler-list') return 'filler list';
+  if (tab.key === 'lessons' || tab.label === 'What I Learned') return 'What I Learned';
+  return tab.label;
+}
+
+function formatShortRuntime(runtime: number | string | null | undefined): string | null {
+  const mins = Number(runtime);
+  if (!Number.isFinite(mins) || mins <= 0) return null;
+  const rounded = Math.round(mins);
+  if (rounded < 60) return `${rounded}m`;
+  const hours = Math.floor(rounded / 60);
+  const rem = rounded % 60;
+  return rem > 0 ? `${hours}h ${rem}m` : `${hours}h`;
+}
+
+function buildAnimeTitleTag(title: string, hasWatchOrder: boolean, hasFillerList: boolean): string {
+  const brandSuffix = ' | Chitra Sampada';
+  const cleanTitle = (title || 'Anime').trim();
+
+  if (hasWatchOrder && hasFillerList) {
+    return `${cleanTitle} Watch Order & Filler List${brandSuffix}`;
+  }
+
+  if (hasWatchOrder) {
+    const full = `${cleanTitle} Watch Order & Guide${brandSuffix}`;
+    return full.length <= 85 ? full : `${cleanTitle} Watch Order${brandSuffix}`;
+  }
+
+  if (hasFillerList) {
+    const full = `${cleanTitle} Filler List & Episode Guide${brandSuffix}`;
+    return full.length <= 85 ? full : `${cleanTitle} Filler List${brandSuffix}`;
+  }
+
+  return `${cleanTitle} Guide${brandSuffix}`;
+}
+
 /**
  * Build metadata for the consolidated anime detail page.
  */
 export function buildAnimeMetadata(
-  anime: { title: string; slug: string; year?: number | string | null; synopsis?: string | null },
+  anime: {
+    title: string;
+    slug: string;
+    year?: number | string | null;
+    synopsis?: string | null;
+    type?: string | null;
+    episodes?: number | null;
+    runtime?: number | string | null;
+    hasFillerData?: boolean;
+    fillerPercentage?: number | null;
+    fillerList?: { totalEpisodes: number } | null;
+    sectionVisibility?: { fillerList?: boolean };
+  },
   tabs: ReadonlyArray<{ key: string; label: string }>,
   siteOrigin: string
 ): { pageTitle: string; pageDescription: string; canonicalUrl: string } {
-  const { title, slug } = anime;
-  const guideKeys = ['watch-order', 'filler-list'];
-  const guideLabels = guideKeys.flatMap((key) => tabs.find((tab) => tab.key === key)?.label ?? []);
-  const otherLabels = tabs.filter((tab) => !guideKeys.includes(tab.key)).map((tab) => tab.label);
+  const title = (anime.title || 'Anime').trim();
+  const { slug } = anime;
+  const hasWatchOrder = tabs.some((tab) => tab.key === 'watch-order');
+  const hasFillerList = tabs.some((tab) => tab.key === 'filler-list');
+  const pageTitle = buildAnimeTitleTag(title, hasWatchOrder, hasFillerList);
 
-  const primaryTopic = guideLabels[0] ?? otherLabels[0] ?? 'Anime Guide';
-  const combinedTopic = guideLabels.length > 1 ? guideLabels.join(' & ') : primaryTopic;
-  const pageTitle = [`${title} | ${combinedTopic}`, `${title} | ${primaryTopic}`, title]
-    .find((candidate) => candidate.length <= 60) ?? truncateDescription(title, 57, 40);
+  const guideKeys = ['watch-order', 'filler-list'];
+  const guideTabs = guideKeys.flatMap((key) => tabs.find((tab) => tab.key === key) ?? []);
+  const otherTabs = tabs.filter((tab) => !guideKeys.includes(tab.key));
+  const fullTopics = [...guideTabs, ...otherTabs].slice(0, 3).map(formatMetaTopicLabel);
+  const compactTopics = (guideTabs.length ? guideTabs : tabs.slice(0, 2)).map(formatMetaTopicLabel);
+
+  const isMovie = anime.type === 'movie';
+  const isSpecial = anime.type === 'special';
+  const { hasFillerData, isZeroFiller } = getAnimeFillerBadge(anime);
+  const factParts: string[] = [];
+
+  if (!isMovie && typeof anime.episodes === 'number' && anime.episodes > 0) {
+    factParts.push(`${anime.episodes} ${anime.episodes === 1 ? 'ep' : 'eps'}`);
+  } else if (isMovie || isSpecial) {
+    const runtimeStr = formatShortRuntime(anime.runtime);
+    if (runtimeStr) factParts.push(runtimeStr);
+  }
+
+  if (!isMovie && hasFillerData) {
+    if (isZeroFiller) {
+      factParts.push('0% filler, pure canon');
+    } else if (typeof anime.fillerPercentage === 'number') {
+      factParts.push(`${anime.fillerPercentage}% filler`);
+    }
+  } else if (anime.year) {
+    factParts.push(String(anime.year));
+  }
+
+  const listFmt = new Intl.ListFormat('en');
+  const fullGuides = fullTopics.length ? listFmt.format(fullTopics) : 'anime guide';
+  const shortGuides = compactTopics.length ? listFmt.format(compactTopics) : 'anime guide';
+  const factSuffix = factParts.length ? ` (${factParts.join(', ')})` : '';
 
   const synopsis = cleanPlainText(anime.synopsis);
-  const topics = [...guideLabels, ...otherLabels].slice(0, 3).map((label) => label.toLowerCase());
-  const summary = topics.length
-    ? `Explore ${new Intl.ListFormat('en').format(topics)} for ${title}.`
-    : '';
-  const fallback = `Anime guide for ${title}${anime.year ? ` (${anime.year})` : ''}.`;
-  const pageDescription = cutAtSentenceBoundary([summary, synopsis].filter(Boolean).join(' ') || fallback);
+  let lead = `${title} ${fullGuides}${factSuffix}:`;
+  if (synopsis && lead.length > 105) {
+    const compactLead = `${title} ${shortGuides}${factSuffix}:`;
+    if (compactLead.length <= 108 || compactLead.length < lead.length) {
+      lead = compactLead;
+    }
+    if (lead.length > 108) {
+      lead = `${title} ${shortGuides}:`;
+    }
+  }
+
+  const MIN_DESC = 140;
+  const MAX_DESC = 158;
+  let pageDescription: string;
+
+  if (synopsis) {
+    const combined = `${lead} ${synopsis}`;
+    if (combined.length > MAX_DESC) {
+      pageDescription = truncateDescription(combined, MAX_DESC, MIN_DESC - 2);
+    } else if (combined.length >= MIN_DESC) {
+      pageDescription = combined;
+    } else {
+      const sentenceEnd = /[.!?]$/.test(combined) ? '' : '.';
+      const padded = `${combined}${sentenceEnd} Complete chronological guide, canon episode breakdown, and viewing notes on Chitra Sampada.`;
+      pageDescription = padded.length > MAX_DESC
+        ? truncateDescription(padded, MAX_DESC, MIN_DESC - 2)
+        : padded;
+    }
+  } else {
+    const leadSentence = lead.replace(/:$/, '.');
+    const fallback = `${leadSentence} Complete chronological viewing guide with canon vs. filler episode counts, story overview, and key notes on Chitra Sampada.`;
+    pageDescription = fallback.length > MAX_DESC
+      ? truncateDescription(fallback, MAX_DESC, MIN_DESC - 2)
+      : fallback;
+  }
 
   return { pageTitle, pageDescription, canonicalUrl: `${siteOrigin}/anime/${slug}` };
 }

@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import AnimeCard from '../components/AnimeCard.astro';
 import PositivityNote from '../components/PositivityNote.astro';
 import AnnouncementBanner from '../components/AnnouncementBanner.astro';
-import { getCompactAnimeList, getHomepageAnnouncement } from '../lib/d1.js';
+import { getCompactAnimeList, getHomepageAnnouncement, getAllVibes } from '../lib/d1.js';
 import { publicDataUnavailable } from '../lib/public-response.js';
 import { serializeScriptJson } from '../lib/script-json.ts';
 import { siteConfig } from '../config/site.js';
@@ -13,11 +13,13 @@ export const prerender = false;
 
 const data = await Promise.all([
   getCompactAnimeList(Astro.locals, { strictReads: true }),
-  getHomepageAnnouncement(Astro.locals)
+  getHomepageAnnouncement(Astro.locals),
+  getAllVibes(Astro.locals, { strictReads: true })
 ]).catch(publicDataUnavailable);
 if (data instanceof Response) return data;
-const [animeList, announcement] = data;
+const [animeList, announcement, allVibes] = data;
 
+const siteOrigin = (siteConfig.siteUrl || "https://chitrasampada.com").replace(/\/+$/, '');
 const decorativePosterPlaceholder = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 // Top 4 most recently added anime (ordered newest first: addedDate DESC, rowid DESC)
@@ -29,6 +31,230 @@ const recentlyAddedAnime = [...animeList]
     return (b.rowid || 0) - (a.rowid || 0);
   })
   .slice(0, 4);
+
+const recentIds = new Set(recentlyAddedAnime.map((a: any) => a.id));
+
+function normalizeTitleKey(value: unknown): string {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/×/g, 'x')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function isTvSeries(anime: any): boolean {
+  const t = String(anime?.type || 'series').trim().toLowerCase();
+  return t === 'series' || t === 'tv';
+}
+
+type FlagshipRule = {
+  familyRoots: string[];
+  matchTier: (anime: any, normTitle: string, slug: string) => number;
+};
+
+// Ordered list of 8 target flagship series (exact base series preferred; safe fallbacks prevent duplicate franchises)
+const FLAGSHIP_RULES: FlagshipRule[] = [
+  {
+    familyRoots: ['naruto', 'boruto'],
+    matchTier: (_a, nt, slug) => (slug === 'naruto' || nt === 'naruto') ? 1 : 0,
+  },
+  {
+    familyRoots: ['one-piece'],
+    matchTier: (_a, nt, slug) => (slug === 'one-piece' || nt === 'one piece') ? 1 : 0,
+  },
+  {
+    familyRoots: ['dragon-ball'],
+    matchTier: (_a, nt, slug) => {
+      if (slug === 'dragon-ball' || nt === 'dragon ball') return 1;
+      if (slug === 'dragon-ball-z' || nt === 'dragon ball z') return 2;
+      return 0;
+    },
+  },
+  {
+    familyRoots: ['my-hero-academia', 'boku-no-hero-academia'],
+    matchTier: (_a, nt, slug) => (
+      slug === 'my-hero-academia' ||
+      slug === 'boku-no-hero-academia' ||
+      nt === 'my hero academia' ||
+      nt === 'boku no hero academia'
+    ) ? 1 : 0,
+  },
+  {
+    familyRoots: ['black-clover'],
+    matchTier: (_a, nt, slug) => (slug === 'black-clover' || nt === 'black clover') ? 1 : 0,
+  },
+  {
+    familyRoots: ['bleach'],
+    matchTier: (_a, nt, slug) => (slug === 'bleach' || nt === 'bleach') ? 1 : 0,
+  },
+  {
+    familyRoots: ['attack-on-titan', 'shingeki-no-kyojin'],
+    matchTier: (_a, nt, slug) => (
+      slug === 'attack-on-titan' ||
+      slug === 'shingeki-no-kyojin' ||
+      nt === 'attack on titan' ||
+      nt === 'shingeki no kyojin'
+    ) ? 1 : 0,
+  },
+  {
+    familyRoots: ['hunter-x-hunter'],
+    matchTier: (a, nt, slug) => {
+      const isHxH = slug === 'hunter-x-hunter-2011' || slug === 'hunter-x-hunter' || nt.startsWith('hunter x hunter');
+      if (!isHxH) return 0;
+      const isMain2011 =
+        slug === 'hunter-x-hunter-2011' ||
+        nt === 'hunter x hunter 2011' ||
+        Number(a.year) === 2011 ||
+        Number(a.episodes) >= 140;
+      return isMain2011 ? 1 : 2;
+    },
+  },
+];
+
+const featuredGuides: any[] = [];
+const usedSlugs = new Set<string>();
+const usedFranchiseIds = new Set<string>();
+const usedFamilyRoots = new Set<string>();
+
+function canSelectForEssential(anime: any, allowFallbackFormat = false): boolean {
+  if (!anime || recentIds.has(anime.id)) return false;
+  if (!allowFallbackFormat && !isTvSeries(anime)) return false;
+  const slug = String(anime.slug || '').toLowerCase();
+  if (!slug || usedSlugs.has(slug)) return false;
+  if (anime.franchiseId && usedFranchiseIds.has(anime.franchiseId)) return false;
+  for (const root of usedFamilyRoots) {
+    if (slug === root || slug.startsWith(`${root}-`)) return false;
+  }
+  return true;
+}
+
+function addEssentialGuide(anime: any, extraFamilyRoots: string[] = []) {
+  featuredGuides.push(anime);
+  usedSlugs.add(String(anime.slug || '').toLowerCase());
+  if (anime.franchiseId) usedFranchiseIds.add(anime.franchiseId);
+  for (const root of extraFamilyRoots) usedFamilyRoots.add(root);
+}
+
+// Step 1: Pick each target flagship series in the exact priority order
+for (const rule of FLAGSHIP_RULES) {
+  let bestMatch: any = null;
+  let bestTier = 999;
+
+  for (const anime of animeList) {
+    if (!canSelectForEssential(anime)) continue;
+    const slug = String(anime.slug || '').toLowerCase();
+    const normTitle = normalizeTitleKey(anime.title);
+    const tier = rule.matchTier(anime, normTitle, slug);
+    if (tier > 0 && tier < bestTier) {
+      bestTier = tier;
+      bestMatch = anime;
+    }
+  }
+
+  if (bestMatch) {
+    addEssentialGuide(bestMatch, rule.familyRoots);
+  }
+}
+
+// Step 2: Fill remaining slots (< 8) dynamically with distinct-franchise starting TV series
+function compareWithinFranchise(a: any, b: any): number {
+  const stepA = typeof a.franchiseStepOrder === 'number' && a.franchiseStepOrder > 0 ? a.franchiseStepOrder : 9999;
+  const stepB = typeof b.franchiseStepOrder === 'number' && b.franchiseStepOrder > 0 ? b.franchiseStepOrder : 9999;
+  if (stepA !== stepB) return stepA - stepB;
+
+  const yearA = Number(a.year) || 9999;
+  const yearB = Number(b.year) || 9999;
+  if (yearA !== yearB) return yearA - yearB;
+
+  const epsDiff = (Number(b.episodes) || 0) - (Number(a.episodes) || 0);
+  if (epsDiff !== 0) return epsDiff;
+
+  return (a.rowid || 0) - (b.rowid || 0);
+}
+
+function getFallbackScore(anime: any): number {
+  let score = 0;
+  if (anime.hasFillerData) score += 30;
+  if (anime.hasWatchOrder) score += 25;
+  if (typeof anime.personalRating === 'number') score += anime.personalRating * 3;
+  if (anime.franchiseStepOrder === 1) score += 10;
+  if (anime.honestyStatus === 'watched') score += 10;
+  if (anime.trending) score += 8;
+  if (typeof anime.episodes === 'number') {
+    if (anime.episodes >= 50) score += 10;
+    else if (anime.episodes >= 24) score += 6;
+  }
+  return score;
+}
+
+if (featuredGuides.length < 8) {
+  const byFranchise = new Map<string, any>();
+  const standaloneSeries: any[] = [];
+
+  for (const anime of animeList) {
+    if (!canSelectForEssential(anime)) continue;
+    if (anime.franchiseId) {
+      const prev = byFranchise.get(anime.franchiseId);
+      if (!prev || compareWithinFranchise(anime, prev) < 0) {
+        byFranchise.set(anime.franchiseId, anime);
+      }
+    } else {
+      standaloneSeries.push(anime);
+    }
+  }
+
+  const fallbackSeries = [...byFranchise.values(), ...standaloneSeries].sort((a: any, b: any) => {
+    const scoreDiff = getFallbackScore(b) - getFallbackScore(a);
+    if (scoreDiff !== 0) return scoreDiff;
+    const ratingDiff = (Number(b.personalRating) || 0) - (Number(a.personalRating) || 0);
+    if (ratingDiff !== 0) return ratingDiff;
+    const epsDiff = (Number(b.episodes) || 0) - (Number(a.episodes) || 0);
+    if (epsDiff !== 0) return epsDiff;
+    return (Number(a.year) || 9999) - (Number(b.year) || 9999);
+  });
+
+  for (const candidate of fallbackSeries) {
+    if (featuredGuides.length >= 8) break;
+    if (canSelectForEssential(candidate)) addEssentialGuide(candidate);
+  }
+}
+
+// Step 3: Emergency non-TV fallback if local D1 has fewer than 8 distinct-franchise TV series
+if (featuredGuides.length < 8) {
+  const extraFallback = animeList
+    .filter((a: any) => canSelectForEssential(a, true))
+    .sort((a: any, b: any) => getFallbackScore(b) - getFallbackScore(a));
+  for (const candidate of extraFallback) {
+    if (featuredGuides.length >= 8) break;
+    if (canSelectForEssential(candidate, true)) addEssentialGuide(candidate);
+  }
+}
+
+const vibeCounts = new Map<string, number>();
+for (const anime of animeList) {
+  if (Array.isArray(anime.vibes)) {
+    for (const vibeId of anime.vibes) {
+      vibeCounts.set(vibeId, (vibeCounts.get(vibeId) || 0) + 1);
+    }
+  }
+}
+
+// Only show vibes that are active and contain >= 2 anime; hide the homepage box unless >= 3 qualify
+const populatedVibes = (Array.isArray(allVibes) ? allVibes : [])
+  .map((v: any) => ({
+    ...v,
+    count: vibeCounts.get(v.id) || 0
+  }))
+  .filter((v: any) => v.isActive && v.count >= 2)
+  .sort((a: any, b: any) => {
+    const countDiff = b.count - a.count;
+    if (countDiff !== 0) return countDiff;
+    return String(a.title || a.name || '').localeCompare(String(b.title || b.name || ''));
+  })
+  .slice(0, 12);
+
+const showVibesBox = populatedVibes.length >= 3;
 
 ---
 
@@ -43,7 +269,7 @@ const recentlyAddedAnime = [...animeList]
       "@type": "WebSite",
       "name": siteConfig.name,
       "alternateName": ["Chitra", "ChitraSampada"],
-      "url": siteConfig.siteUrl || "https://chitrasampada.com",
+      "url": `${siteOrigin}/`,
       "description": siteConfig.description
     })} />
   </Fragment>
@@ -214,6 +440,80 @@ const recentlyAddedAnime = [...animeList]
       ))}
     </div>
   </section>
+
+  <!-- FEATURED GUIDES & COLLECTION TAGS -->
+  {(featuredGuides.length > 0 || showVibesBox) && (
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-slate-200/80 space-y-10">
+      {featuredGuides.length > 0 && (
+        <div>
+          <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <h2 class="font-heading text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">
+                Essential Watch Orders & Filler Guides
+              </h2>
+              <p class="text-xs text-slate-500 mt-1 font-normal">
+                Core series, multi-season franchises, and highest-rated guides across the catalog.
+              </p>
+            </div>
+
+            <a
+              href="/anime/catalog"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-[#4F46E5] hover:text-[#4338CA] transition-colors"
+            >
+              <span>Browse full anime catalog</span>
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 md:gap-7">
+            {featuredGuides.map((anime: any) => (
+              <AnimeCard anime={anime} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {showVibesBox && (
+        <div class="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-heading text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-tight">
+                Curated Vibe & Filler Guides
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5 font-normal">
+                Browse anime collections grouped by pacing, trope, and story style.
+              </p>
+            </div>
+            <a
+              href="/anime#vibes"
+              class="inline-flex items-center gap-1 text-xs font-bold text-[#4F46E5] hover:text-[#4338CA] transition-colors shrink-0"
+            >
+              <span>All vibe collections</span>
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap gap-2.5">
+            {populatedVibes.map((vibe: any) => (
+              <a
+                href={`/anime/tag/${vibe.slug}`}
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-50 hover:bg-[#EEF2FF] text-slate-700 hover:text-[#4F46E5] border border-slate-200 hover:border-[#C7D2FE] text-xs font-semibold transition-all shadow-2xs"
+              >
+                <span>{vibe.title}</span>
+                <span class="text-[11px] font-bold text-slate-400">
+                  {vibe.count}
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  )}
 
   <!-- COMMUNITY SUGGESTIONS CALLOUT -->
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 border-t border-slate-200">

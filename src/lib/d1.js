@@ -268,7 +268,17 @@ export async function getCompactAnimeList(contextOrLocals = null, { strictReads 
   const [animeRes, genresRes, vibesRes, fillerRes] = await Promise.allSettled([
     db.query(forSearch
       ? `SELECT id, slug, title, year, type, runtime, episodes, poster, section_visibility, added_date FROM anime ORDER BY year DESC, title ASC`
-      : `SELECT rowid, id, slug, title, year, type, runtime, episodes, status, poster, honesty_status, filler_percentage, section_visibility, trending, community_suggested, personal_rating, added_date FROM anime ORDER BY year DESC, title ASC`),
+      : `SELECT a.rowid, a.id, a.slug, a.title, a.year, a.type, a.runtime, a.episodes, a.status, a.poster,
+                a.honesty_status, a.filler_percentage, a.section_visibility, a.trending, a.community_suggested,
+                a.personal_rating, a.added_date, a.franchise_id, a.franchise_step_order,
+                (CASE
+                  WHEN (a.watch_order_note IS NOT NULL AND TRIM(a.watch_order_note) != '')
+                    OR (f.watch_order_note IS NOT NULL AND TRIM(f.watch_order_note) != '')
+                  THEN 1 ELSE 0
+                END) AS has_watch_order
+         FROM anime a
+         LEFT JOIN franchises f ON a.franchise_id = f.id
+         ORDER BY a.year DESC, a.title ASC`),
     db.query(`SELECT anime_id, genre FROM anime_genres`),
     forSearch ? [] : db.query(`SELECT anime_id, vibe_id FROM anime_vibes`),
     db.query(`SELECT anime_id, type, episodes, episode_count FROM anime_filler_ranges`)
@@ -328,14 +338,17 @@ export async function getCompactAnimeList(contextOrLocals = null, { strictReads 
     }
 
     let isFillerSectionVisible = true;
+    let isWatchOrderVisible = true;
     if (row.section_visibility) {
       try {
         const vis = JSON.parse(row.section_visibility);
         if (vis && vis.fillerList === false) isFillerSectionVisible = false;
+        if (vis && vis.watchOrder === false) isWatchOrderVisible = false;
       } catch {}
     }
 
     const hasFillerData = Boolean(fillerInfo && fillerInfo.totalCount > 0 && isFillerSectionVisible);
+    const hasWatchOrder = Boolean(row.has_watch_order && isWatchOrderVisible);
 
     return {
       id: row.id,
@@ -351,6 +364,9 @@ export async function getCompactAnimeList(contextOrLocals = null, { strictReads 
       poster: row.poster,
       honestyStatus: row.honesty_status,
       hasFillerData,
+      hasWatchOrder,
+      franchiseId: row.franchise_id || null,
+      franchiseStepOrder: (row.franchise_step_order !== null && row.franchise_step_order !== undefined && row.franchise_step_order !== '') ? Number(row.franchise_step_order) : null,
       fillerPercentage: hasFillerData ? fillerPercentage : null,
       genres: genresMap.get(row.id) || [],
       vibes: vibesMap.get(row.id) || [],
