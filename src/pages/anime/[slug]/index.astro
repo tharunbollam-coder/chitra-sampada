@@ -175,13 +175,13 @@ if (reviewDateSource) {
 const hasWatchOrderTab = availableTabs.some((tab) => tab.key === 'watch-order');
 const hasFillerListTab = availableTabs.some((tab) => tab.key === 'filler-list');
 const hasPersonalGuideTab = availableTabs.some((tab) => tab.key === 'review' || tab.key === 'lessons');
-const heroGuideSubtitle = hasWatchOrderTab && hasFillerListTab
-  ? (hasPersonalGuideTab ? 'Watch Order, Filler List & Honest Guide' : 'Watch Order, Filler List & Episode Guide')
+const heroGuideParts = hasWatchOrderTab && hasFillerListTab
+  ? ['Watch Order', 'Filler List', hasPersonalGuideTab ? 'Viewer Guide' : 'Episode Guide']
   : hasWatchOrderTab
-    ? (hasPersonalGuideTab ? 'Watch Order & Honest Guide' : 'Watch Order & Guide')
+    ? ['Watch Order', hasPersonalGuideTab ? 'Viewer Guide' : 'Guide']
     : hasFillerListTab
-      ? (hasPersonalGuideTab ? 'Filler List & Honest Guide' : 'Filler List & Episode Guide')
-      : (hasPersonalGuideTab ? 'Honest Review & Anime Guide' : (isMovie ? 'Movie Overview & Guide' : 'Anime Overview & Guide'));
+      ? ['Filler List', hasPersonalGuideTab ? 'Viewer Guide' : 'Episode Guide']
+      : (hasPersonalGuideTab ? ['Honest Review', 'Anime Guide'] : [isMovie ? 'Movie Overview' : 'Anime Overview', 'Guide']);
 
 const reviewBodyText = anime.review?.paragraphs?.trim();
 const rating = anime.personalRating;
@@ -498,16 +498,26 @@ const entitySchema = {
             <h1 id="anime-detail-title" class="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight font-heading leading-tight">
               {anime.title}
             </h1>
-            <p class="mt-1.5 text-sm sm:text-base font-medium text-slate-500">
-              {heroGuideSubtitle}
+            <p class="mt-1 text-[13px] sm:text-sm font-medium tracking-wide text-indigo-600/85 leading-snug">
+              {heroGuideParts.map((part, idx) => (
+                <>
+                  {idx > 0 && <span class="mx-1.5 text-slate-300 select-none" aria-hidden="true">·</span>}
+                  <span>{part}</span>
+                </>
+              ))}
             </p>
           </div>
 
           <!-- Quick Synopsis -->
-          {anime.synopsis && (
-            <p class="text-sm sm:text-base text-slate-700 leading-relaxed font-normal max-w-3xl">
-              {anime.synopsis}
-            </p>
+          {anime.synopsis && anime.synopsis.trim().length > 0 && (
+            <div class="space-y-1.5 pt-1">
+              <span class="block text-[11px] font-semibold tracking-wider uppercase text-slate-500 select-none">
+                Synopsis
+              </span>
+              <p class="text-sm sm:text-base text-slate-700 leading-relaxed font-normal max-w-3xl">
+                {anime.synopsis}
+              </p>
+            </div>
           )}
 
           <!-- Genres Metadata Block -->
