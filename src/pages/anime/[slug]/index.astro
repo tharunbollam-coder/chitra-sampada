@@ -10,6 +10,7 @@ import TabReview from '../../../components/anime/TabReview.astro';
 import TabLessons from '../../../components/anime/TabLessons.astro';
 import TabUniverse from '../../../components/anime/TabUniverse.astro';
 import TabRecommendations from '../../../components/anime/TabRecommendations.astro';
+import GoodToKnow from '../../../components/anime/GoodToKnow.astro';
 import StreamingAvailability from '../../../components/anime/StreamingAvailability.astro';
 import RelatedBlogPosts from '../../../components/RelatedBlogPosts.astro';
 import { getAnimeDetailBySlugOrId } from '../../../lib/d1.js';
@@ -582,70 +583,67 @@ const entitySchema = {
       </div>
     </section>
 
-    <!-- 3. SECONDARY HORIZONTAL TAB NAVIGATION (STICKY / FULL WIDTH) -->
+    <!-- 3 & 4. STICKY TAB NAVIGATION + TAB PANELS (Scoped wrapper releases sticky bar before Good to Know) -->
     {hasTabs && (
-      <section id="tab-navigation" class="sticky top-18 z-40 bg-white/95 backdrop-blur-md border-y border-slate-200 py-3 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 shadow-2xs scroll-mt-20">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          
-          <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5" id="anime-tabs-nav" role="tablist" aria-label="Anime details">
-            {availableTabs.map((tab) => {
-              const isActive = tab.key === activeTab?.key;
+      <div class="space-y-10">
+        <section id="tab-navigation" class="sticky top-18 z-40 bg-white/95 backdrop-blur-md border-y border-slate-200 py-3 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 shadow-2xs scroll-mt-20">
+          <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            
+            <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5" id="anime-tabs-nav" role="tablist" aria-label="Anime details">
+              {availableTabs.map((tab) => {
+                const isActive = tab.key === activeTab?.key;
 
+                return (
+                  <button
+                    type="button"
+                    id={`tab-${tab.key}`}
+                    data-tab={tab.key}
+                    role="tab"
+                    aria-selected={isActive ? 'true' : 'false'}
+                    aria-controls={`panel-${tab.key}`}
+                    tabindex={isActive ? 0 : -1}
+                    class="group px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-150 shrink-0 select-none flex items-center gap-1.5 cursor-pointer aria-selected:bg-[#6366F1] aria-selected:text-white aria-selected:shadow-sm aria-selected:shadow-indigo-500/20 aria-[selected=false]:bg-white aria-[selected=false]:hover:bg-slate-100 aria-[selected=false]:text-slate-600 aria-[selected=false]:hover:text-slate-900 aria-[selected=false]:border aria-[selected=false]:border-slate-200/80"
+                  >
+                    <span>{tab.label}</span>
+                    {tab.count !== undefined && (
+                      <span class="tab-counter text-[10px] font-bold px-1.5 py-0.2 rounded-full group-aria-selected:bg-[#4338CA] group-aria-selected:text-white group-aria-[selected=false]:bg-slate-100 group-aria-[selected=false]:text-slate-500">
+                        {tab.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <div class="min-h-[250px] relative">
+          <div class="tab-panels" id="anime-tab-panels">
+            {availableTabs.map((tab) => {
+              const Panel = tabComponents[tab.key];
               return (
-                <button
-                  type="button"
-                  id={`tab-${tab.key}`}
-                  data-tab={tab.key}
-                  role="tab"
-                  aria-selected={isActive ? 'true' : 'false'}
-                  aria-controls={`panel-${tab.key}`}
-                  tabindex={isActive ? 0 : -1}
-                  class="group px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-150 shrink-0 select-none flex items-center gap-1.5 cursor-pointer aria-selected:bg-[#6366F1] aria-selected:text-white aria-selected:shadow-sm aria-selected:shadow-indigo-500/20 aria-[selected=false]:bg-white aria-[selected=false]:hover:bg-slate-100 aria-[selected=false]:text-slate-600 aria-[selected=false]:hover:text-slate-900 aria-[selected=false]:border aria-[selected=false]:border-slate-200/80"
+                <div
+                  id={`panel-${tab.key}`}
+                  class="tab-panel transition-opacity duration-150 block"
+                  role="tabpanel"
+                  aria-labelledby={`tab-${tab.key}`}
+                  tabindex="0"
+                  hidden={tab.key !== activeTab?.key}
                 >
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span class="tab-counter text-[10px] font-bold px-1.5 py-0.2 rounded-full group-aria-selected:bg-[#4338CA] group-aria-selected:text-white group-aria-[selected=false]:bg-slate-100 group-aria-[selected=false]:text-slate-500">
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
+                  <Panel anime={anime} />
+                </div>
               );
             })}
           </div>
         </div>
-      </section>
-    )}
-
-    <!-- 4. DYNAMIC BOTTOM SECTION -->
-    {hasTabs && (
-      <div class="min-h-[250px] relative">
-        <div class="tab-panels" id="anime-tab-panels">
-          {availableTabs.map((tab) => {
-            const Panel = tabComponents[tab.key];
-            return (
-              <div
-                id={`panel-${tab.key}`}
-                class="tab-panel transition-opacity duration-150 block"
-                role="tabpanel"
-                aria-labelledby={`tab-${tab.key}`}
-                tabindex="0"
-                hidden={tab.key !== activeTab?.key}
-              >
-                <Panel anime={anime} />
-              </div>
-            );
-          })}
-        </div>
-
-        <!-- Related Blog Posts / Articles discussing this anime -->
-        <RelatedBlogPosts animeId={anime.id} animeTitle={anime.title} relatedBlogSlugs={anime.relatedBlogSlugs || []} />
       </div>
     )}
 
-    <!-- Related Blog Posts / Articles discussing this anime (when zero tabs are active) -->
-    {!hasTabs && (
-      <RelatedBlogPosts animeId={anime.id} animeTitle={anime.title} relatedBlogSlugs={anime.relatedBlogSlugs || []} />
-    )}
+    <!-- Standalone Optional Good to Know Section (outside sticky tabs wrapper; divider hides when empty/hidden) -->
+    <GoodToKnow anime={anime} showDivider={true} />
+
+    <!-- Related Blog Posts / Articles discussing this anime -->
+    <RelatedBlogPosts animeId={anime.id} animeTitle={anime.title} relatedBlogSlugs={anime.relatedBlogSlugs || []} />
 
     <!-- 5. END-OF-PAGE BUTTON (Back to Anime Home + Explore Full Catalog) -->
     <footer class:list={[

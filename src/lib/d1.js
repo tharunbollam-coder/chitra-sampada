@@ -737,6 +737,8 @@ export async function getAllAnime(contextOrLocals = null) {
       source,
       powerSystem,
       lessons,
+      goodToKnow: row.good_to_know || '',
+      good_to_know: row.good_to_know || '',
       review_paragraphs: reviewText,
       power_system_paragraphs: powerText,
       lesson_takeaway: lessonTakeaway,
@@ -779,7 +781,7 @@ export async function getAnimeDetailBySlugOrId(slugOrId, contextOrLocals = null,
         a.source_title, a.source_original_title, a.source_author, a.source_type,
         a.source_volumes, a.source_publication_status, a.source_adaptation_status,
         a.source_coverage, a.source_notes, a.power_system_name,
-        a.power_system_paragraphs, a.lesson_takeaway, a.watch_order_note,
+        a.power_system_paragraphs, a.lesson_takeaway, a.good_to_know, a.watch_order_note,
         a.filler_note, a.character_related_post_slug, a.section_visibility
       FROM anime a
       LEFT JOIN anime_aliases aa ON aa.anime_id = a.id
@@ -897,6 +899,7 @@ export async function getAnimeDetailBySlugOrId(slugOrId, contextOrLocals = null,
     const reviewText = anime.review_paragraphs || '';
     const powerText = anime.power_system_paragraphs || '';
     const lessonTakeaway = anime.lesson_takeaway || '';
+    const goodToKnow = anime.good_to_know || '';
 
     const hasFillerData = Boolean(fillerList && fillerList.totalEpisodes > 0 && sectionVisibility.fillerList !== false);
 
@@ -981,6 +984,8 @@ export async function getAnimeDetailBySlugOrId(slugOrId, contextOrLocals = null,
         paragraphs: lessonTakeaway,
         text: lessonTakeaway
       } : null,
+      goodToKnow,
+      good_to_know: goodToKnow,
       review_paragraphs: reviewText,
       power_system_paragraphs: powerText,
       lesson_takeaway: lessonTakeaway,

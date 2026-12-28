@@ -64,6 +64,7 @@ const sectionVisibility = anime?.sectionVisibility || DEFAULT_ANIME_TAB_VISIBILI
 
 const initialReviewText = anime?.review_paragraphs ?? (typeof anime?.review?.paragraphs === 'string' ? anime.review.paragraphs : (anime?.review?.text || ''));
 const initialLessonsText = anime?.what_i_learned_paragraphs ?? anime?.lesson_takeaway ?? (typeof anime?.lessons?.takeaway === 'string' ? anime.lessons.takeaway : (anime?.lessons?.text || ''));
+const initialGoodToKnowText = anime?.goodToKnow ?? anime?.good_to_know ?? '';
 const initialPowerText = anime?.power_system_paragraphs ?? (typeof anime?.powerSystem?.paragraphs === 'string' ? anime.powerSystem.paragraphs : (anime?.powerSystem?.text || ''));
 
 const rawSourceType = anime?.source?.type || 'Manga';
@@ -1048,7 +1049,97 @@ if (standardSourceTypes.includes(rawSourceType)) {
 
 
     <!-- ============================================================= -->
-    <!-- SECTION 4: WATCH ORDER & FRANCHISE LINK -->
+    <!-- SECTION 4: GOOD TO KNOW (QUICK VIEWER NOTES) -->
+    <!-- ============================================================= -->
+    <div class={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition dependent-section ${isNew ? 'opacity-50 pointer-events-none' : ''}`} id="section-good-to-know-container">
+      <button
+        type="button"
+        class="w-full px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-slate-850/50 transition cursor-pointer section-toggle"
+        data-target="section-good-to-know-body"
+      >
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold text-xs flex items-center justify-center border border-indigo-500/30">
+            4
+          </span>
+          <div>
+            <h2 class="text-base font-semibold text-white font-heading">Good to Know (Quick Viewer Notes)</h2>
+            <p class="text-xs text-slate-400">Quick heads-up notes before watching (one point per line)</p>
+          </div>
+        </div>
+        <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 border-t border-slate-800/60 pt-2 sm:pt-0 sm:border-0">
+          <label
+            class="no-section-toggle relative inline-flex items-center gap-2 cursor-pointer select-none px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/70 hover:border-slate-600 transition"
+            title="Toggle visibility of Good to Know on public anime page"
+          >
+            <span class="text-[11px] font-medium text-slate-300 visibility-label">
+              {sectionVisibility.goodToKnow !== false ? 'Public: Show' : 'Public: Hide'}
+            </span>
+            <input
+              type="checkbox"
+              class="sr-only section-visibility-checkbox"
+              data-section="goodToKnow"
+              checked={sectionVisibility.goodToKnow !== false}
+            />
+            <div class:list={[
+              'w-8 h-4.5 rounded-full transition-colors relative flex items-center p-0.5 switch-track',
+              sectionVisibility.goodToKnow !== false ? 'bg-indigo-600' : 'bg-slate-700'
+            ]}>
+              <div class:list={[
+                'w-3.5 h-3.5 rounded-full bg-white transition-transform transform shadow-sm switch-thumb',
+                sectionVisibility.goodToKnow !== false ? 'translate-x-3.5' : 'translate-x-0'
+              ]}></div>
+            </div>
+          </label>
+          <span id="marker-goodToKnow" class={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${completeness.sectionsMap.goodToKnow.badgeClass}`}>
+            {completeness.sectionsMap.goodToKnow.statusLabel}
+          </span>
+          <svg class="w-5 h-5 text-slate-400 transform transition-transform duration-200 section-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <div id="section-good-to-know-body" class="hidden px-4 sm:px-6 pb-6 pt-2 border-t border-slate-800/80">
+        <form id="form-good-to-know" class="space-y-5" action="javascript:void(0);" onsubmit="event.preventDefault();">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5" for="good-to-know-notes">
+              Good to Know Notes
+            </label>
+            <p class="text-xs text-slate-400 mb-2">
+              Write one quick note per line. Optional: start a line with "### " to add a subheading.
+            </p>
+            <textarea
+              id="good-to-know-notes"
+              name="good_to_know"
+              rows="7"
+              placeholder={"### Pacing & Tone\nStarts light and comedic before turning heartfelt in later episodes.\nStandalone original story with a complete ending.\n\n### Content Heads-Up\nContains brief action scenes and mild language."}
+              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 min-h-[160px] leading-relaxed font-normal"
+            >{initialGoodToKnowText || ''}</textarea>
+          </div>
+
+          <div class="pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              class="btn-collapse-section px-3.5 py-2 text-xs font-medium text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-800 rounded-xl border border-slate-700/60 transition flex items-center gap-1.5 cursor-pointer"
+              data-target="section-good-to-know-body"
+            >
+              <span>Collapse Section</span>
+              <span>↑</span>
+            </button>
+            <button
+              type="submit"
+              class="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl shadow-sm transition cursor-pointer"
+            >
+              Save Good to Know
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+
+    <!-- ============================================================= -->
+    <!-- SECTION 5: WATCH ORDER & FRANCHISE LINK -->
     <!-- ============================================================= -->
     <div class={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition dependent-section ${isNew ? 'opacity-50 pointer-events-none' : ''}`} id="section-watch-order-container">
       <button
@@ -1058,7 +1149,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold text-xs flex items-center justify-center border border-indigo-500/30">
-            4
+            5
           </span>
           <div>
             <h2 class="text-base font-semibold text-white font-heading">Franchise & Watch Order Placement</h2>
@@ -1204,7 +1295,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
     <!-- SECTION 5: FILLER & CANON BREAKDOWN -->
     <!-- ============================================================= -->
     <!-- ============================================================= -->
-    <!-- SECTION 5: FILLER & CANON BREAKDOWN -->
+    <!-- SECTION 6: FILLER & CANON BREAKDOWN -->
     <!-- ============================================================= -->
     <div class={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition dependent-section ${isNew ? 'opacity-50 pointer-events-none' : ''}`} id="section-filler-container">
       <button
@@ -1214,7 +1305,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold text-xs flex items-center justify-center border border-indigo-500/30">
-            5
+            6
           </span>
           <div>
             <h2 class="text-base font-semibold text-white font-heading">Filler & Canon Breakdown</h2>
@@ -1412,7 +1503,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
 
 
     <!-- ============================================================= -->
-    <!-- SECTION 6: KEY CHARACTERS -->
+    <!-- SECTION 7: KEY CHARACTERS -->
     <!-- ============================================================= -->
     <div class={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition dependent-section ${isNew ? 'opacity-50 pointer-events-none' : ''}`} id="section-chars-container">
       <button
@@ -1422,7 +1513,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold text-xs flex items-center justify-center border border-indigo-500/30">
-            6
+            7
           </span>
           <div>
             <h2 class="text-base font-semibold text-white font-heading">Key Characters</h2>
@@ -1665,7 +1756,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
 
 
     <!-- ============================================================= -->
-    <!-- SECTION 7: MANGA / SOURCE GUIDANCE -->
+    <!-- SECTION 8: MANGA / SOURCE GUIDANCE -->
     <!-- ============================================================= -->
     <div class={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition dependent-section ${isNew ? 'opacity-50 pointer-events-none' : ''}`} id="section-source-container">
       <button
@@ -1675,7 +1766,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold text-xs flex items-center justify-center border border-indigo-500/30">
-            7
+            8
           </span>
           <div>
             <h2 class="text-base font-semibold text-white font-heading">Source Material Guidance</h2>
@@ -1849,7 +1940,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
 
 
     <!-- ============================================================= -->
-    <!-- SECTION 8: POWER SYSTEM -->
+    <!-- SECTION 9: POWER SYSTEM -->
     <!-- ============================================================= -->
     <div class={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition dependent-section ${isNew ? 'opacity-50 pointer-events-none' : ''}`} id="section-power-container">
       <button
@@ -1859,7 +1950,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold text-xs flex items-center justify-center border border-indigo-500/30">
-            8
+            9
           </span>
           <div>
             <h2 class="text-base font-semibold text-white font-heading">Power System / Lore Mechanics</h2>
@@ -1953,7 +2044,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
     </div>
 
     <!-- ============================================================= -->
-    <!-- SECTION 9: RELATED & UNIVERSE MEDIA -->
+    <!-- SECTION 10: RELATED & UNIVERSE MEDIA -->
     <!-- ============================================================= -->
     <div class={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition dependent-section ${isNew ? 'opacity-50 pointer-events-none' : ''}`} id="section-universe-container">
       <button
@@ -1963,7 +2054,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold text-xs flex items-center justify-center border border-indigo-500/30">
-            9
+            10
           </span>
           <div>
             <h2 class="text-base font-semibold text-white font-heading">Related & Universe Media</h2>
@@ -2107,7 +2198,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
     </div>
 
     <!-- ============================================================= -->
-    <!-- SECTION 10: SHOWS LIKE THIS (RECOMMENDATIONS) -->
+    <!-- SECTION 11: SHOWS LIKE THIS (RECOMMENDATIONS) -->
     <!-- ============================================================= -->
     <div class={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition dependent-section ${isNew ? 'opacity-50 pointer-events-none' : ''}`} id="section-recs-container">
       <button
@@ -2117,7 +2208,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold text-xs flex items-center justify-center border border-indigo-500/30">
-            10
+            11
           </span>
           <div>
             <h2 class="text-base font-semibold text-white font-heading">Shows Like This (Recommendations)</h2>
@@ -2244,7 +2335,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
       </div>
     </div>
 
-    <!-- SECTION 10: STREAMING PLATFORMS / WHERE TO WATCH -->
+    <!-- SECTION 12: STREAMING PLATFORMS / WHERE TO WATCH -->
     <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden accordion-section" id="section-streaming">
       <button
         type="button"
@@ -2260,7 +2351,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
           </div>
           <div>
             <h3 class="text-sm sm:text-base font-bold text-white font-heading">
-              10. Streaming Platforms / Where to Watch
+              12. Streaming Platforms / Where to Watch
             </h3>
             <p class="text-xs text-slate-400">
               Official streaming services, direct watch URLs, and availability notes.
@@ -2390,7 +2481,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
     </div>
 
     <!-- ============================================================= -->
-    <!-- SECTION 12: RELATED BLOG ARTICLES (PAGE BOTTOM) -->
+    <!-- SECTION 13: RELATED BLOG ARTICLES (PAGE BOTTOM) -->
     <!-- ============================================================= -->
     <div class={`bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition dependent-section ${isNew ? 'opacity-50 pointer-events-none' : ''}`} id="section-related-articles-container">
       <button
@@ -2400,7 +2491,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
       >
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold text-xs flex items-center justify-center border border-indigo-500/30">
-            12
+            13
           </span>
           <div>
             <h2 class="text-base font-semibold text-white font-heading">Related Blog Articles (Page Bottom)</h2>
@@ -2697,6 +2788,10 @@ if (standardSourceTypes.includes(rawSourceType)) {
         const lessonsText = (document.getElementById('lessons-takeaway')?.value || '').trim();
         const isLessonsDone = isWatched && lessonsText.length > 0;
 
+        // Good to Know
+        const goodToKnowText = (document.getElementById('good-to-know-notes')?.value || '').trim();
+        const isGoodToKnowDone = goodToKnowText.length > 0;
+
         // Power System
         const powerName = (document.getElementById('power-name')?.value || '').trim();
         const powerText = (document.getElementById('power-paragraphs')?.value || '').trim();
@@ -2727,12 +2822,13 @@ if (standardSourceTypes.includes(rawSourceType)) {
 
         const extrasSections = [
           { id: 'lessons', isDone: isLessonsDone, note: 'Optional: add only if something about this anime genuinely resonated' },
+          { id: 'goodToKnow', isDone: isGoodToKnowDone, note: 'Optional: quick heads-up notes before watching' },
           { id: 'powerSystem', isDone: isPowerDone, note: 'Optional: add if this anime has a power or ability system' },
           { id: 'universe', isDone: isUniverseDone, note: 'Optional: add if this anime has related films or spin-offs' },
           { id: 'recommendations', isDone: isRecsDone, note: 'Optional: add if you have suggestions' }
         ];
         const extrasDone = extrasSections.filter(s => s.isDone).length;
-        const extrasTotal = 4;
+        const extrasTotal = extrasSections.length;
 
         // Update Header summary text
         const summaryText = document.getElementById('checklist-heading-summary');
@@ -3745,6 +3841,12 @@ if (standardSourceTypes.includes(rawSourceType)) {
         lessonTakeaway.value = a.what_i_learned_paragraphs ?? a.lesson_takeaway ?? (typeof a.lessons?.takeaway === 'string' ? a.lessons.takeaway : (a.lessons?.text || ''));
       }
 
+      // 5b. Populate Section 4: Good to Know
+      const goodToKnowNotes = document.getElementById('good-to-know-notes');
+      if (goodToKnowNotes) {
+        goodToKnowNotes.value = a.goodToKnow ?? a.good_to_know ?? '';
+      }
+
       // 6. Populate Section 4: Watch Order
       const woNote = document.getElementById('wo-note');
       if (woNote) woNote.value = a.watchOrderNote || '';
@@ -4132,7 +4234,47 @@ if (standardSourceTypes.includes(rawSourceType)) {
     });
 
     // -------------------------------------------------------------
-    // 4. SAVE WATCH ORDER & FRANCHISE PLACEMENT
+    // 4. SAVE GOOD TO KNOW
+    // -------------------------------------------------------------
+    const formGoodToKnow = document.getElementById('form-good-to-know');
+
+    if (formGoodToKnow) {
+      formGoodToKnow.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentAnimeId) {
+          window.showAdminToast('Please save Section 1 Core Details first.', 'error');
+          return;
+        }
+
+        const goodToKnow = document.getElementById('good-to-know-notes')?.value.trim() || '';
+
+        const submitBtn = formGoodToKnow.querySelector('button[type="submit"]');
+        const restoreBtn = setButtonLoading(submitBtn, 'Saving Notes...');
+
+        try {
+          const res = await fetch('/api/admin/anime/good-to-know', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ animeId: currentAnimeId, goodToKnow, good_to_know: goodToKnow })
+          });
+          const data = await res.json();
+          if (data.success) {
+            await saveSectionVisibility('goodToKnow');
+            window.showAdminToast('Good to Know saved successfully', 'success');
+            restoreBtn(true, 'Saved');
+          } else {
+            window.showAdminToast(data.error || 'Failed to save Good to Know', 'error');
+          }
+        } catch (err) {
+          window.showAdminToast('Network error: ' + err.message, 'error');
+        } finally {
+          restoreBtn();
+        }
+      });
+    }
+
+    // -------------------------------------------------------------
+    // 5. SAVE WATCH ORDER & FRANCHISE PLACEMENT
     // -------------------------------------------------------------
     const formWO = document.getElementById('form-watch-order');
 
@@ -5001,6 +5143,10 @@ if (standardSourceTypes.includes(rawSourceType)) {
       const lessonTakeaway = document.getElementById('lesson-takeaway')?.value.trim() || '';
       const lessonsPayload = { takeaway: lessonTakeaway, lesson_takeaway: lessonTakeaway, what_i_learned_paragraphs: lessonTakeaway };
 
+      // 4. Section 4 Good to Know
+      const goodToKnowNotes = document.getElementById('good-to-know-notes')?.value.trim() || '';
+      const goodToKnowPayload = { goodToKnow: goodToKnowNotes, good_to_know: goodToKnowNotes };
+
       // 4. Section 4 Watch Order
       const watchOrderNote = document.getElementById('wo-note')?.value.trim() || null;
       const watchOrderPayload = { watchOrderNote };
@@ -5130,6 +5276,7 @@ if (standardSourceTypes.includes(rawSourceType)) {
             core: corePayload,
             review: reviewPayload,
             lessons: lessonsPayload,
+            goodToKnow: goodToKnowPayload,
             watchOrder: watchOrderPayload,
             filler: fillerPayload,
             characters: {

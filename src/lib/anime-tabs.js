@@ -18,7 +18,7 @@ export const DEFAULT_ANIME_TAB_VISIBILITY = Object.freeze(
 
 /** @param {string | null | undefined} stored */
 export function parseAnimeSectionVisibility(stored) {
-  const defaults = { ...DEFAULT_ANIME_TAB_VISIBILITY, streaming: true };
+  const defaults = { ...DEFAULT_ANIME_TAB_VISIBILITY, goodToKnow: true, streaming: true };
   if (!stored) return defaults;
   try {
     return { ...defaults, ...JSON.parse(stored) };

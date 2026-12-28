@@ -3,11 +3,11 @@
 // Computes live completeness scores and section statuses across the admin catalog and editor.
 
 export interface SectionStatus {
-  id: string; // 'core' | 'review' | 'watchOrder' | 'fillerList' | 'characters' | 'source' | 'lessons' | 'powerSystem' | 'universe' | 'recommendations'
+  id: string; // 'core' | 'review' | 'watchOrder' | 'fillerList' | 'characters' | 'source' | 'lessons' | 'goodToKnow' | 'powerSystem' | 'universe' | 'recommendations'
   label: string;
   shortLabel: string;
   isCore: boolean;
-  sectionNumber: number; // 1 to 10
+  sectionNumber: number; // 1 to 11
   editorTargetId: string; // e.g. 'section-core-container'
   status: 'done' | 'missing' | 'not_applicable' | 'optional';
   statusLabel: string; // 'Done' | 'To do' | 'N/A' | 'Added' | 'Optional'
@@ -22,9 +22,9 @@ export interface AnimeCompleteness {
   coreTotal: number;
   corePercentage: number; // 0 - 100
   isComplete: boolean;
-  extrasScore: string; // "1/4"
+  extrasScore: string; // "1/5"
   extrasDone: number;
-  extrasTotal: number; // 4
+  extrasTotal: number; // 5
   statusColor: 'green' | 'amber' | 'red';
   sections: SectionStatus[];
   sectionsMap: Record<string, SectionStatus>;
@@ -68,7 +68,7 @@ export function createEmptyCompleteness(): AnimeCompleteness {
       label: 'Watch Order & Franchise Placement',
       shortLabel: 'Watch Order',
       isCore: true,
-      sectionNumber: 4,
+      sectionNumber: 5,
       editorTargetId: 'section-watch-order-container',
       status: 'missing',
       statusLabel: 'To do',
@@ -80,7 +80,7 @@ export function createEmptyCompleteness(): AnimeCompleteness {
       label: 'Filler & Canon Breakdown',
       shortLabel: 'Filler',
       isCore: true,
-      sectionNumber: 5,
+      sectionNumber: 6,
       editorTargetId: 'section-filler-container',
       status: 'missing',
       statusLabel: 'To do',
@@ -92,7 +92,7 @@ export function createEmptyCompleteness(): AnimeCompleteness {
       label: 'Key Characters',
       shortLabel: 'Characters',
       isCore: true,
-      sectionNumber: 6,
+      sectionNumber: 7,
       editorTargetId: 'section-chars-container',
       status: 'missing',
       statusLabel: 'To do',
@@ -104,7 +104,7 @@ export function createEmptyCompleteness(): AnimeCompleteness {
       label: 'Source Material Guidance',
       shortLabel: 'Source',
       isCore: true,
-      sectionNumber: 7,
+      sectionNumber: 8,
       editorTargetId: 'section-source-container',
       status: 'missing',
       statusLabel: 'To do',
@@ -124,11 +124,23 @@ export function createEmptyCompleteness(): AnimeCompleteness {
       badgeClass: 'bg-slate-800/70 text-slate-400 border-slate-700/60'
     },
     {
+      id: 'goodToKnow',
+      label: 'Good to Know (Quick Viewer Notes)',
+      shortLabel: 'Good to Know',
+      isCore: false,
+      sectionNumber: 4,
+      editorTargetId: 'section-good-to-know-container',
+      status: 'optional',
+      statusLabel: 'Optional',
+      note: 'Optional: quick heads-up notes before watching',
+      badgeClass: 'bg-slate-800/70 text-slate-400 border-slate-700/60'
+    },
+    {
       id: 'powerSystem',
       label: 'Power System & Abilities',
       shortLabel: 'Power',
       isCore: false,
-      sectionNumber: 8,
+      sectionNumber: 9,
       editorTargetId: 'section-power-container',
       status: 'optional',
       statusLabel: 'Optional',
@@ -140,7 +152,7 @@ export function createEmptyCompleteness(): AnimeCompleteness {
       label: 'Related & Universe Media',
       shortLabel: 'Related',
       isCore: false,
-      sectionNumber: 9,
+      sectionNumber: 10,
       editorTargetId: 'section-universe-container',
       status: 'optional',
       statusLabel: 'Optional',
@@ -152,7 +164,7 @@ export function createEmptyCompleteness(): AnimeCompleteness {
       label: 'Shows Like This (Recommendations)',
       shortLabel: 'Suggestions',
       isCore: false,
-      sectionNumber: 10,
+      sectionNumber: 11,
       editorTargetId: 'section-recs-container',
       status: 'optional',
       statusLabel: 'Optional',
@@ -170,9 +182,9 @@ export function createEmptyCompleteness(): AnimeCompleteness {
     coreTotal: 6,
     corePercentage: 0,
     isComplete: false,
-    extrasScore: '0/4',
+    extrasScore: '0/5',
     extrasDone: 0,
-    extrasTotal: 4,
+    extrasTotal: 5,
     statusColor: 'red',
     sections,
     sectionsMap,
@@ -305,7 +317,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
     label: 'Watch Order & Franchise Placement',
     shortLabel: 'Watch Order',
     isCore: true,
-    sectionNumber: 4,
+    sectionNumber: 5,
     editorTargetId: 'section-watch-order-container',
     status: hasWatchOrderContent ? 'done' : 'missing',
     statusLabel: hasWatchOrderContent ? 'Done' : 'To do',
@@ -328,7 +340,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
       label: 'Filler & Canon Breakdown',
       shortLabel: 'Filler',
       isCore: true,
-      sectionNumber: 5,
+      sectionNumber: 6,
       editorTargetId: 'section-filler-container',
       status: 'not_applicable',
       statusLabel: 'N/A',
@@ -348,7 +360,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
       label: 'Filler & Canon Breakdown',
       shortLabel: 'Filler',
       isCore: true,
-      sectionNumber: 5,
+      sectionNumber: 6,
       editorTargetId: 'section-filler-container',
       status: isFillerDone ? 'done' : 'missing',
       statusLabel: isFillerDone ? 'Done' : 'To do',
@@ -370,7 +382,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
     label: 'Key Characters',
     shortLabel: 'Characters',
     isCore: true,
-    sectionNumber: 6,
+    sectionNumber: 7,
     editorTargetId: 'section-chars-container',
     status: isCharsDone ? 'done' : 'missing',
     statusLabel: isCharsDone ? 'Done' : 'To do',
@@ -395,7 +407,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
       label: 'Source Material Guidance',
       shortLabel: 'Source',
       isCore: true,
-      sectionNumber: 7,
+      sectionNumber: 8,
       editorTargetId: 'section-source-container',
       status: 'not_applicable',
       statusLabel: 'N/A',
@@ -414,7 +426,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
       label: 'Source Material Guidance',
       shortLabel: 'Source',
       isCore: true,
-      sectionNumber: 7,
+      sectionNumber: 8,
       editorTargetId: 'section-source-container',
       status: hasSourceDetails ? 'done' : 'missing',
       statusLabel: hasSourceDetails ? 'Done' : 'To do',
@@ -450,6 +462,26 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
   };
 
   // =========================================================================
+  // OPTIONAL SECTION 4: Good to Know (Quick Viewer Notes)
+  // =========================================================================
+  const rawGoodToKnow = String(anime.goodToKnow ?? anime.good_to_know ?? '').trim();
+  const hasGoodToKnowContent = rawGoodToKnow.length > 0;
+  const goodToKnowStatus: SectionStatus = {
+    id: 'goodToKnow',
+    label: 'Good to Know (Quick Viewer Notes)',
+    shortLabel: 'Good to Know',
+    isCore: false,
+    sectionNumber: 4,
+    editorTargetId: 'section-good-to-know-container',
+    status: hasGoodToKnowContent ? 'done' : 'optional',
+    statusLabel: hasGoodToKnowContent ? 'Added' : 'Optional',
+    note: 'Optional: quick heads-up notes before watching',
+    badgeClass: hasGoodToKnowContent
+      ? 'bg-emerald-950/70 text-emerald-400 border-emerald-800/60'
+      : 'bg-slate-800/70 text-slate-400 border-slate-700/60'
+  };
+
+  // =========================================================================
   // OPTIONAL SECTION 8: Power System
   // =========================================================================
   const powerName = (anime.powerSystem?.name || anime.power_system_name || '').trim();
@@ -466,7 +498,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
     label: 'Power System & Abilities',
     shortLabel: 'Power',
     isCore: false,
-    sectionNumber: 8,
+    sectionNumber: 9,
     editorTargetId: 'section-power-container',
     status: hasPowerContent ? 'done' : 'optional',
     statusLabel: hasPowerContent ? 'Added' : 'Optional',
@@ -488,7 +520,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
     label: 'Related & Universe Media',
     shortLabel: 'Related',
     isCore: false,
-    sectionNumber: 9,
+    sectionNumber: 10,
     editorTargetId: 'section-universe-container',
     status: hasUniverse ? 'done' : 'optional',
     statusLabel: hasUniverse ? 'Added' : 'Optional',
@@ -508,7 +540,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
     label: 'Shows Like This (Recommendations)',
     shortLabel: 'Suggestions',
     isCore: false,
-    sectionNumber: 10,
+    sectionNumber: 11,
     editorTargetId: 'section-recs-container',
     status: hasRecs ? 'done' : 'optional',
     statusLabel: hasRecs ? 'Added' : 'Optional',
@@ -526,6 +558,7 @@ export function getAnimeCompleteness(anime: any): AnimeCompleteness {
     charsStatus,
     sourceStatus,
     lessonsStatus,
+    goodToKnowStatus,
     powerStatus,
     universeStatus,
     recsStatus

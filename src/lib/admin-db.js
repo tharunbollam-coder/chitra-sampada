@@ -85,6 +85,7 @@ export async function getAnimeById(idOrSlug, contextOrLocals = null) {
   const reviewText = animeRow.review_paragraphs || '';
   const powerText = animeRow.power_system_paragraphs || '';
   const lessonTakeaway = animeRow.lesson_takeaway || '';
+  const goodToKnow = animeRow.good_to_know || '';
 
   const sectionVisibility = parseAnimeSectionVisibility(animeRow.section_visibility);
 
@@ -125,6 +126,8 @@ export async function getAnimeById(idOrSlug, contextOrLocals = null) {
     power_system_paragraphs: powerText,
     lesson_takeaway: lessonTakeaway,
     what_i_learned_paragraphs: lessonTakeaway,
+    goodToKnow,
+    good_to_know: goodToKnow,
     review: {
       heading: animeRow.review_heading || '',
       paragraphs: reviewText,
@@ -380,6 +383,7 @@ export async function saveAnimeVisibility(animeId, visibility = {}, contextOrLoc
   let currentVis = {
     review: true,
     lessons: true,
+    goodToKnow: true,
     watchOrder: true,
     fillerList: true,
     characters: true,
@@ -432,6 +436,14 @@ export async function saveAllAnime(payload, contextOrLocals = null) {
   // 3. What I Learned / Reflection
   if (payload.lessons) {
     await saveAnimeLessons(animeId, payload.lessons, contextOrLocals);
+  }
+
+  // 4. Good to Know (Quick Viewer Notes)
+  if (payload.goodToKnow !== undefined) {
+    const gtkData = typeof payload.goodToKnow === 'string'
+      ? { good_to_know: payload.goodToKnow }
+      : payload.goodToKnow;
+    await saveAnimeGoodToKnow(animeId, gtkData, contextOrLocals);
   }
 
   // 4. Watch Order Placement
@@ -557,6 +569,28 @@ export async function saveAnimeLessons(animeId, { takeaway = '', paragraphs = ''
     SET lesson_takeaway = ?, last_updated = date('now') 
     WHERE id = ?
   `, lessonContent, animeId);
+
+  invalidateAnimeCache(contextOrLocals);
+  return { success: true };
+}
+
+/**
+ * Save Good to Know (Quick Viewer Notes) section.
+ * Saves trimmed plain text directly to good_to_know without JSON wrapping.
+ * @param {string} animeId
+ * @param {any} [noteData]
+ * @param {any} [contextOrLocals]
+ */
+export async function saveAnimeGoodToKnow(animeId, { goodToKnow = '', good_to_know = '', text = '' } = {}, contextOrLocals = null) {
+  const db = await getDatabase(contextOrLocals);
+  const rawInput = good_to_know !== '' ? good_to_know : (goodToKnow !== '' ? goodToKnow : text);
+  const content = typeof rawInput === 'string' ? (rawInput.trim() || null) : (rawInput ? String(rawInput).trim() : null);
+
+  await db.run(`
+    UPDATE anime 
+    SET good_to_know = ?, last_updated = date('now') 
+    WHERE id = ?
+  `, content, animeId);
 
   invalidateAnimeCache(contextOrLocals);
   return { success: true };

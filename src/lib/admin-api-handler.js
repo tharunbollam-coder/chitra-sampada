@@ -8,6 +8,7 @@ import {
   saveAnimeCore,
   saveAnimeReview,
   saveAnimeLessons,
+  saveAnimeGoodToKnow,
   saveAnimeWatchOrderLink,
   saveAnimeFillerList,
   saveAnimeCharacters,
@@ -215,6 +216,17 @@ export async function handleAdminApi({ request, locals, url, params }) {
       await saveAnimeLessons(animeId, { lesson_takeaway: content }, locals);
       await purgeAnimeCacheByIdOrSlug(animeId, locals);
       return jsonResponse({ success: true, message: 'What I Learned section saved successfully' });
+    }
+
+    // Section 4: Good to Know (Quick Viewer Notes)
+    if (route === 'anime/good-to-know' && method === 'POST') {
+      const body = await parseJsonBody(request);
+      const { animeId, goodToKnow, good_to_know, text } = body;
+      if (!animeId) return jsonResponse({ success: false, error: 'Anime ID is required' }, 400);
+      const content = good_to_know !== undefined ? good_to_know : (goodToKnow !== undefined ? goodToKnow : (text ?? ''));
+      await saveAnimeGoodToKnow(animeId, { good_to_know: content }, locals);
+      await purgeAnimeCacheByIdOrSlug(animeId, locals);
+      return jsonResponse({ success: true, message: 'Good to Know saved successfully' });
     }
 
     // Section 4: Franchise & Watch Order Link
