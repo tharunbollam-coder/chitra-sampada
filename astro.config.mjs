@@ -6,6 +6,9 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   site: 'https://chitrasampada.com',
   output: 'server',
+  build: {
+    format: 'file',
+  },
   adapter: cloudflare(),
   prefetch: {
     prefetchAll: true,

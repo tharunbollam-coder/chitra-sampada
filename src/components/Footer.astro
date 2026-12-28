@@ -2,13 +2,13 @@
 // src/components/Footer.astro
 import { siteConfig } from '../config/site.js';
 
-const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const currentPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
 const currentYear = new Date().getFullYear();
 
 const isAnimeActive = currentPath === '/anime';
 const isBlogActive = currentPath.startsWith('/blog');
 const isAboutActive = currentPath === '/about';
-const isZeroFillerActive = currentPath === '/anime/tag/zero-filler';
+const isFillerGuideActive = currentPath === '/blog/anime-filler-and-canon-episodes';
 const isCatalogActive = currentPath === '/anime/catalog';
 const isContactActive = currentPath === '/contact';
 
@@ -172,15 +172,15 @@ const isDisclaimerActive = currentPath === '/disclaimer';
           </li>
           <li>
             <a
-              href="/anime/tag/zero-filler"
+              href="/blog/anime-filler-and-canon-episodes"
               class:list={[
                 'inline-flex items-center px-2 py-1 -ml-2 rounded-lg transition-colors',
-                isZeroFillerActive
+                isFillerGuideActive
                   ? 'bg-[#EEF2FF] text-[#4F46E5] border border-[#C7D2FE] font-bold shadow-2xs'
                   : 'text-slate-600 hover:text-[#6366F1] font-medium'
               ]}
             >
-              Zero-Filler Anime Guide
+              Filler vs. Canon Guide
             </a>
           </li>
           <li>

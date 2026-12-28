@@ -182,7 +182,7 @@ const heroGuideParts = hasWatchOrderTab && hasFillerListTab
     ? ['Watch Order', hasPersonalGuideTab ? 'Viewer Guide' : 'Guide']
     : hasFillerListTab
       ? ['Filler List', hasPersonalGuideTab ? 'Viewer Guide' : 'Episode Guide']
-      : (hasPersonalGuideTab ? ['Honest Review', 'Anime Guide'] : [isMovie ? 'Movie Overview' : 'Anime Overview', 'Guide']);
+      : (hasPersonalGuideTab ? ['Personal Review', 'Anime Guide'] : [isMovie ? 'Movie Overview' : 'Anime Overview', 'Guide']);
 
 const reviewBodyText = anime.review?.paragraphs?.trim();
 const rating = anime.personalRating;

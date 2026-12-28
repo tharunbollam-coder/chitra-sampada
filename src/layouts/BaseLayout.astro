@@ -42,7 +42,9 @@ if (!title || title === siteConfig.name) {
 }
 
 const siteOrigin = siteConfig.siteUrl || (Astro.site ? Astro.site.origin : 'https://chitrasampada.com');
-const cleanPathname = Astro.url.pathname === '/' ? '/' : Astro.url.pathname.replace(/\/+$/, '');
+const cleanPathname = Astro.url.pathname === '/'
+  ? '/'
+  : Astro.url.pathname.replace(/\.html$/, '').replace(/\/+$/, '');
 const isHomepage = showWellnessNote !== undefined ? showWellnessNote : (cleanPathname === '' || cleanPathname === '/');
 const canonicalUrl = propCanonicalUrl || new URL(cleanPathname, siteOrigin).href;
 const socialImage = resolveHttpImageUrl(ogImage, siteOrigin);

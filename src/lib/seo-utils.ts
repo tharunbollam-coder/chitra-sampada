@@ -264,7 +264,7 @@ export function buildVibeMetadata(vibe: any): { pageTitle: string; pageDescripti
     pageDescription = truncateDescription(vibe.seoIntro, 160);
   } else if (vibe?.tagline && cleanPlainText(vibe.tagline).length >= 15) {
     pageDescription = truncateDescription(
-      `${cleanPlainText(vibe.tagline)} Browse curated watch orders, filler lists, and honest recommendations for ${name.toLowerCase()} anime.`,
+      `${cleanPlainText(vibe.tagline)} Browse curated watch orders, filler lists, and curated recommendations for ${name.toLowerCase()} anime.`,
       160
     );
   } else {

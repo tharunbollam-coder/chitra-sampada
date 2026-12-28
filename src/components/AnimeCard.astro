@@ -116,14 +116,12 @@ const guideAriaLabel = hasFillerData && !isMovie
   )}
 
   <!-- Poster Image Container with Attached Top-Edge Rating Tab -->
-  <a
-    href={`/anime/${anime.slug}`}
-    data-astro-prefetch="hover"
+  <div
     class:list={[
-      'relative w-24 sm:w-28 md:w-full aspect-[2/3] mb-0 md:mb-3.5 shrink-0 block group/poster focus:outline-hidden',
+      'relative w-24 sm:w-28 md:w-full aspect-[2/3] mb-0 md:mb-3.5 shrink-0 block focus:outline-hidden',
       (formattedRating || isNew) ? 'mt-2.5 md:mt-3.5' : ''
     ]}
-    aria-label={guideAriaLabel}
+    aria-hidden="true"
   >
     {formattedRating && (
       <div
@@ -153,112 +151,24 @@ const guideAriaLabel = hasFillerData && !isMovie
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
         fetchpriority={priority ? 'high' : 'auto'}
-        class="w-full h-full object-cover object-center group-hover/poster:scale-[1.03] transition-transform duration-300 ease-out"
+        class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300 ease-out"
       />
-    </div>
-  </a>
-
-  <!-- Mobile Content Section (< md viewports) -->
-  <div class="flex md:hidden flex-col justify-between flex-1 min-w-0 py-0.5">
-    <div>
-      <!-- Title -->
-      <TitleTag class:list={[
-        'text-base font-bold text-gray-900 dark:text-white group-hover:text-[#6366F1] transition-colors line-clamp-2 leading-snug font-heading tracking-tight',
-        isNew ? 'pr-12' : ''
-      ]}>
-        <a href={`/anime/${anime.slug}`} data-astro-prefetch="hover" class="hover:underline">
-          {anime.title}
-        </a>
-      </TitleTag>
-
-      <!-- Sub-meta Line (Year · episodes/runtime) -->
-      <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">
-        <span>{anime.year}</span>
-        <span class="text-gray-300 dark:text-gray-600">·</span>
-        <span>{formatMetaText}</span>
-      </div>
-
-      <!-- Multiple Genre Tag Chips (Mobile Only) -->
-      {mobileGenres.length > 0 && (
-        <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-          {mobileGenres.map((genre: string) => (
-            <span class="inline-flex text-[11px] px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800/80 text-gray-600 dark:text-gray-300 font-medium">
-              {genre}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <!-- Status & Watch Badges -->
-      <div class="flex flex-wrap items-center gap-1.5 mt-2">
-        <HonestyBadge status={anime.honestyStatus} size="sm" compact={true} />
-
-        {anime.communitySuggested && (
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border tracking-wide select-none bg-sky-50 text-sky-700 border-sky-200/80 flex items-center gap-1 shadow-2xs" title="Community Suggested">
-            <span>💡</span>
-            <span>Suggested</span>
-          </span>
-        )}
-
-        {isMovie ? (
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border tracking-wide select-none bg-purple-50 text-purple-700 border-purple-200">
-            Movie
-          </span>
-        ) : (
-          <>
-            {isSpecial && (
-              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border tracking-wide select-none bg-amber-50 text-amber-800 border-amber-200">
-                Special
-              </span>
-            )}
-            {hasFillerData && (
-              <span
-                class:list={[
-                  'text-[10px] font-bold px-2 py-0.5 rounded-full border tracking-wide select-none',
-                  isZeroFiller
-                    ? 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]'
-                    : 'bg-slate-100 text-slate-700 border-slate-200'
-                ]}
-              >
-                {isZeroFiller ? '0% Filler' : `${anime.fillerPercentage}% Filler`}
-              </span>
-            )}
-          </>
-        )}
-
-        {displayStatus && (
-          <span class:list={['text-[10px] font-semibold px-2 py-0.5 rounded border', statusBadgeClass]}>
-            {displayStatus}
-          </span>
-        )}
-      </div>
-    </div>
-
-    <!-- Footer Action Link -->
-    <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 mt-2 flex items-center justify-start">
-      <a
-        href={`/anime/${anime.slug}`}
-        data-astro-prefetch="hover"
-        aria-label={guideAriaLabel}
-        class="text-xs sm:text-sm font-semibold sm:font-medium text-indigo-600 dark:text-indigo-400 hover:underline transition-colors"
-      >
-        {mobileCtaLabel}
-      </a>
     </div>
   </div>
 
-  <!-- Desktop / Tablet Content Section (md: viewports and up - Original Vertical Layout) -->
-  <div class="hidden md:flex flex-1 flex-col justify-between space-y-3">
-    <div class="space-y-2">
-      <!-- Badges Row: Honesty Status & Format / Filler Percentage -->
-      <div class="flex items-center justify-between gap-1.5 flex-wrap">
-        <HonestyBadge status={anime.honestyStatus} size="sm" />
+  <!-- Unified Responsive Content Section (Single heading + single stretched link) -->
+  <div class="flex flex-1 flex-col justify-between min-w-0 py-0.5 md:py-0 md:space-y-3">
+    <div class="flex flex-col md:space-y-2">
+      <!-- Badges Row: Watch Status & Format / Filler Percentage (bottom on mobile, top on desktop) -->
+      <div class="order-4 md:order-1 mt-2 md:mt-0 flex items-center justify-start md:justify-between gap-1.5 flex-wrap">
+        <HonestyBadge status={anime.honestyStatus} size="sm" responsiveCompact={true} />
 
         <div class="flex items-center gap-1.5 flex-wrap">
           {anime.communitySuggested && (
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border tracking-wide select-none bg-sky-50 text-sky-700 border-sky-200/80 flex items-center gap-1 shadow-2xs" title="Community Suggested">
               <span>💡</span>
-              <span>Community Suggested</span>
+              <span class="hidden md:inline">Community Suggested</span>
+              <span class="md:hidden">Suggested</span>
             </span>
           )}
 
@@ -276,7 +186,7 @@ const guideAriaLabel = hasFillerData && !isMovie
               {hasFillerData && (
                 <span
                   class:list={[
-                    'text-[10px] font-bold px-2.5 py-0.5 rounded-full border tracking-wide select-none',
+                    'text-[10px] font-bold px-2 md:px-2.5 py-0.5 rounded-full border tracking-wide select-none',
                     isZeroFiller
                       ? 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]'
                       : 'bg-slate-100 text-slate-700 border-slate-200'
@@ -287,44 +197,65 @@ const guideAriaLabel = hasFillerData && !isMovie
               )}
             </>
           )}
+
+          {displayStatus && (
+            <span class:list={['md:hidden text-[10px] font-semibold px-2 py-0.5 rounded border', statusBadgeClass]}>
+              {displayStatus}
+            </span>
+          )}
         </div>
       </div>
 
-      <!-- Title -->
-      <div>
-        <TitleTag class="text-base font-bold text-[#0F172A] group-hover:text-[#6366F1] transition-colors line-clamp-1 leading-snug font-heading tracking-tight">
-          <a href={`/anime/${anime.slug}`} data-astro-prefetch="hover" class="hover:underline">
+      <!-- Single Semantic Title Heading (stretched link makes entire card clickable) -->
+      <div class="order-1 md:order-2">
+        <TitleTag class:list={[
+          'text-base font-bold text-gray-900 md:text-[#0F172A] dark:text-white md:dark:text-[#0F172A] group-hover:text-[#6366F1] transition-colors line-clamp-2 md:line-clamp-1 leading-snug font-heading tracking-tight',
+          isNew ? 'pr-12 md:pr-0' : ''
+        ]}>
+          <a
+            href={`/anime/${anime.slug}`}
+            data-astro-prefetch="hover"
+            aria-label={guideAriaLabel}
+            class="after:absolute after:inset-0 focus:outline-hidden hover:underline"
+          >
             {anime.title}
           </a>
         </TitleTag>
       </div>
 
-      <!-- Metadata (Year, Episodes / Runtime, Genres) -->
-      <div class="flex items-center gap-2 text-xs text-slate-500 font-medium">
+      <!-- Metadata (Year, Episodes / Runtime, Desktop Genres) -->
+      <div class="order-2 md:order-3 flex items-center gap-1.5 md:gap-2 text-xs text-gray-500 dark:text-gray-400 md:text-slate-500 font-medium mt-0.5 md:mt-0">
         <span>{anime.year}</span>
-        <span class="text-slate-300">•</span>
+        <span class="text-gray-300 dark:text-gray-600 md:text-slate-300">·</span>
         <span>{formatMetaText}</span>
         {anime.genres && anime.genres.length > 0 && (
-          <>
+          <span class="hidden md:contents">
             <span class="text-slate-300">•</span>
             <span class="truncate">{anime.genres.slice(0, 2).join(', ')}</span>
-          </>
+          </span>
         )}
       </div>
+
+      <!-- Genre Tag Chips (Mobile Only) -->
+      {mobileGenres.length > 0 && (
+        <div class="order-3 md:hidden flex flex-wrap items-center gap-1.5 mt-1.5">
+          {mobileGenres.map((genre: string) => (
+            <span class="inline-flex text-[11px] px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800/80 text-gray-600 dark:text-gray-300 font-medium">
+              {genre}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
 
-    <!-- Watch order cue & Status -->
-    <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1.5 flex-wrap text-xs">
-      <a
-        href={`/anime/${anime.slug}`}
-        data-astro-prefetch="hover"
-        aria-label={guideAriaLabel}
-        class="text-[11px] font-bold text-[#4F46E5] hover:text-[#4338CA] hover:underline transition-colors"
-      >
-        {ctaLabel}
-      </a>
+    <!-- Watch order cue & Desktop Status -->
+    <div class="pt-2 md:pt-2.5 border-t border-slate-100 mt-2 md:mt-0 flex items-center justify-start md:justify-between gap-1.5 flex-wrap text-xs">
+      <span class="text-xs sm:text-sm md:text-[11px] font-semibold sm:font-medium md:font-bold text-indigo-600 md:text-[#4F46E5] group-hover:text-[#4338CA] group-hover:underline transition-colors">
+        <span class="md:hidden">{mobileCtaLabel}</span>
+        <span class="hidden md:inline">{ctaLabel}</span>
+      </span>
       {displayStatus && (
-        <span class:list={['text-[10px] font-semibold px-2 py-0.5 rounded border', statusBadgeClass]}>
+        <span class:list={['hidden md:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded border', statusBadgeClass]}>
           {displayStatus}
         </span>
       )}

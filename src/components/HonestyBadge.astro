@@ -7,9 +7,10 @@ interface Props {
   showNote?: boolean;
   customNote?: string;
   compact?: boolean;
+  responsiveCompact?: boolean;
 }
 
-const { status = 'watched', size = 'md', showNote = false, customNote = '', compact = false } = Astro.props;
+const { status = 'watched', size = 'md', showNote = false, customNote = '', compact = false, responsiveCompact = false } = Astro.props;
 
 const isWatched = status === 'watched';
 const isWatchlist = status === 'watchlist';
@@ -39,7 +40,7 @@ const badgeLabel = compact ? compactLabel : fullLabel;
 <div
   class:list={[
     'inline-flex items-center gap-1.5 rounded-full font-semibold tracking-wide transition-all duration-200 select-none shadow-2xs',
-    size === 'sm' && (compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]'),
+    size === 'sm' && (responsiveCompact ? 'px-2 py-0.5 text-[10px] md:px-2.5 md:text-[11px]' : (compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]')),
     size === 'md' && 'px-3 py-1 text-xs',
     size === 'lg' && 'px-4 py-1.5 text-sm font-semibold',
     isWatched && 'bg-[#EEF2FF] text-[#4F46E5] border border-[#C7D2FE]',
@@ -79,7 +80,12 @@ const badgeLabel = compact ? compactLabel : fullLabel;
   )}
 
   <span class="font-semibold tracking-normal">
-    {badgeLabel}
+    {responsiveCompact ? (
+      <>
+        <span class="md:hidden">{compactLabel}</span>
+        <span class="hidden md:inline">{fullLabel}</span>
+      </>
+    ) : badgeLabel}
   </span>
 
   {showNote && customNote && (

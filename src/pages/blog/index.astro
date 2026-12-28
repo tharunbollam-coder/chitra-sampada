@@ -12,7 +12,7 @@ const posts = await getAllBlogPosts({ strictReads: true }, Astro.locals).catch(p
 if (posts instanceof Response) return posts;
 
 const pageTitle = 'Anime Articles, Guides & Editorial Breakdowns';
-const pageDescription = 'Read honest anime articles, pacing breakdowns, watch order essays, and companion guides written with transparent, no-fluff editorial insight.';
+const pageDescription = 'Read practical anime articles, pacing breakdowns, watch order essays, and companion guides written with transparent, no-fluff editorial insight.';
 
 const siteOrigin = (siteConfig.siteUrl || (Astro.site ? Astro.site.origin : 'https://chitrasampada.com')).replace(/\/+$/, '');
 const canonicalUrl = `${siteOrigin}/blog`;
@@ -61,7 +61,7 @@ const breadcrumbSchema = {
             Articles & Insights
           </h1>
           <p class="text-base sm:text-lg text-slate-600 leading-relaxed font-normal pt-1">
-            Honest commentary, filler breakdowns, and companion essays on anime storytelling and watch pacing.
+            Practical commentary, filler breakdowns, and companion essays on anime storytelling and watch pacing.
           </p>
         </div>
 

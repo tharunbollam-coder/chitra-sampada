@@ -4,6 +4,7 @@
 
 <div
   id="global-search-modal"
+  data-nosnippet
   class="fixed inset-0 z-50 hidden items-start justify-center pt-12 sm:pt-20 px-4 pb-8 overflow-y-auto"
   role="dialog"
   aria-modal="true"
@@ -109,7 +110,7 @@
 <template id="anime-search-result-template">
   <a class="search-result-item group p-2.5 rounded-xl hover:bg-slate-50 transition flex items-center justify-between gap-3 cursor-pointer">
     <div class="flex items-center gap-3 min-w-0 flex-1">
-      <img alt="" class="w-10 h-13 object-cover rounded-lg shrink-0 border border-slate-200" />
+      <img alt="" width="40" height="52" class="w-10 h-13 object-cover rounded-lg shrink-0 border border-slate-200" />
       <div data-result-placeholder class="w-10 h-13 bg-slate-100 rounded-lg shrink-0 flex items-center justify-center text-slate-400 text-xs font-bold font-heading">CS</div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1.5 min-w-0">
@@ -128,7 +129,7 @@
 <template id="blog-search-result-template">
   <a class="search-result-item group p-2.5 rounded-xl hover:bg-slate-50 transition flex items-center justify-between gap-3 cursor-pointer">
     <div class="flex items-center gap-3 min-w-0 flex-1">
-      <img alt="" class="w-12 h-10 object-cover rounded-lg shrink-0 border border-slate-200" />
+      <img alt="" width="48" height="40" class="w-12 h-10 object-cover rounded-lg shrink-0 border border-slate-200" />
       <div data-result-placeholder class="w-12 h-10 bg-indigo-50 text-indigo-600 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold">📝</div>
       <div class="min-w-0 flex-1">
         <div data-result-title class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors truncate"></div>

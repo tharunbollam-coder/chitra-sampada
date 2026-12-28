@@ -32,25 +32,19 @@ export async function GET({ locals }) {
   try {
     const db = await getDatabase(locals, { strictReads: true });
     const [anime, posts, vibes] = await Promise.all([
-      // Independently editable related records can change a page without updating its own timestamp.
       db.query(`
-        SELECT a.slug, a.last_updated, a.added_date,
-          (a.franchise_id IS NOT NULL OR NULLIF(TRIM(a.character_related_post_slug), '') IS NOT NULL
-            OR EXISTS (SELECT 1 FROM anime_recommendations r WHERE r.anime_id = a.id)
-            OR EXISTS (SELECT 1 FROM anime_genres g WHERE g.anime_id = a.id AND substr(g.genre, 1, 9) = '__blog__:'))
-            AS has_independent_content
+        SELECT a.slug, a.last_updated, a.added_date
         FROM anime a
         ORDER BY a.year DESC, a.title ASC
       `),
       db.query(`
-        SELECT p.slug, p.last_updated, p.published_date,
-          EXISTS (SELECT 1 FROM blog_post_anime bpa WHERE bpa.post_id = p.id) AS has_independent_content
+        SELECT p.slug, p.last_updated, p.published_date
         FROM blog_posts p
         WHERE p.status = 'published'
         ORDER BY p.published_date DESC
       `),
       db.query(`
-        SELECT v.slug FROM vibes v
+        SELECT v.slug, v.updated_at, v.created_at FROM vibes v
         WHERE v.is_active = 1 AND EXISTS (
           SELECT 1 FROM anime_vibes av JOIN anime a ON a.id = av.anime_id WHERE av.vibe_id = v.id
         )
@@ -60,14 +54,17 @@ export async function GET({ locals }) {
 
     const urls = [
       ...staticPaths.map((path) => ({ path, lastmod: null })),
-      ...vibes.map(({ slug }) => ({ path: '/anime/tag/' + encodeURIComponent(slug), lastmod: null })),
+      ...vibes.map((row) => ({
+        path: '/anime/tag/' + encodeURIComponent(row.slug),
+        lastmod: formatDate(row.updated_at) || formatDate(row.created_at)
+      })),
       ...anime.filter(({ slug }) => !RESERVED_ANIME_SLUGS.has(slug)).map((row) => ({
         path: '/anime/' + encodeURIComponent(row.slug),
-        lastmod: row.has_independent_content ? null : formatDate(row.last_updated) || formatDate(row.added_date)
+        lastmod: formatDate(row.last_updated) || formatDate(row.added_date)
       })),
       ...posts.map((row) => ({
         path: '/blog/' + encodeURIComponent(row.slug),
-        lastmod: row.has_independent_content ? null : formatDate(row.last_updated) || formatDate(row.published_date)
+        lastmod: formatDate(row.last_updated) || formatDate(row.published_date)
       }))
     ];
 

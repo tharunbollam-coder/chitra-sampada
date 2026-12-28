@@ -9,11 +9,11 @@ export const siteConfig = {
   name: "Chitra Sampada",
   shortName: "Chitra",
   tagline:
-    "An honest entertainment companion with carefully researched watch orders and filler guides, clearly labeled.",
+    "A practical entertainment companion with carefully researched watch orders and filler guides, clearly labeled.",
   subTagline:
     "Anime Watch Orders & Filler Guides",
   description:
-    "Honest anime companion featuring curated watch orders, spoiler-free filler lists, and episode guides across popular series, movies, and franchises.",
+    "A practical anime watch guide featuring curated watch orders, spoiler-free filler lists, and episode guides across popular series and movies.",
   contactEmail: "contact@chitrasampada.com",
   policyLastUpdated: "November 21, 2026",
 
@@ -23,7 +23,7 @@ export const siteConfig = {
       href: "/anime",
       status: "live",
       badge: "",
-      description: "Filler lists, watch orders, and honest status guides",
+      description: "Filler lists, watch orders, and clear watch status guides",
     },
     {
       name: "Blog",
